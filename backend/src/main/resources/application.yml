@@ -1,0 +1,38 @@
+server:
+  port: ${PORT:8080}
+
+spring:
+  application:
+    name: vault-manager
+  datasource:
+    # File-based H2 so data survives restarts. Swap for PostgreSQL/MySQL in production (see README).
+    url: ${VAULT_DB_URL:jdbc:h2:file:./data/vaultdb;AUTO_SERVER=TRUE}
+    username: ${VAULT_DB_USER:sa}
+    password: ${VAULT_DB_PASSWORD:}
+  jpa:
+    hibernate:
+      ddl-auto: update
+    open-in-view: false
+
+management:
+  endpoints:
+    web:
+      exposure:
+        include: health
+
+vault:
+  # ---------------------------------------------------------------------------
+  # ALL VALUES BELOW ARE DUMMY DEFAULTS FOR LOCAL DEVELOPMENT. OVERRIDE THEM
+  # WITH ENVIRONMENT VARIABLES IN ANY REAL DEPLOYMENT.
+  # ---------------------------------------------------------------------------
+  # 32-byte AES-256 key, base64 encoded. Generate: openssl rand -base64 32
+  master-key: ${VAULT_MASTER_KEY:ZHVtbXktbWFzdGVyLWtleS0zMi1ieXRlcy1sb25nISE=}
+  # HMAC key used to sign admin JWTs (min 32 chars).
+  jwt-secret: ${VAULT_JWT_SECRET:dummy-jwt-signing-secret-change-me-0123456789}
+  jwt-expiry-minutes: ${VAULT_JWT_EXPIRY_MINUTES:60}
+  admin:
+    username: ${VAULT_ADMIN_USERNAME:admin}
+    password: ${VAULT_ADMIN_PASSWORD:Admin@123}
+  # Seed a demo application (order-service) with dummy secrets + client credentials.
+  seed-demo-data: ${VAULT_SEED_DEMO:true}
+  cors-allowed-origins: ${VAULT_CORS_ORIGINS:http://localhost:5173}

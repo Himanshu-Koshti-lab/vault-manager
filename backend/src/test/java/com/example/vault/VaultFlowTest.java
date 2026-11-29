@@ -1,0 +1,107 @@
+package com.example.vault;
+
+import com.example.vault.repository.SecretRepository;
+import com.fasterxml.jackson.databind.JsonNode;
+import com.fasterxml.jackson.databind.ObjectMapper;
+import org.junit.jupiter.api.Test;
+import org.springframework.beans.factory.annotation.Autowired;
+import org.springframework.boot.test.autoconfigure.web.servlet.AutoConfigureMockMvc;
+import org.springframework.boot.test.context.SpringBootTest;
+import org.springframework.http.MediaType;
+import org.springframework.test.context.ActiveProfiles;
+import org.springframework.test.web.servlet.MockMvc;
+
+import static org.assertj.core.api.Assertions.assertThat;
+import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.*;
+import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.*;
+
+@SpringBootTest
+@AutoConfigureMockMvc
+@ActiveProfiles("test")
+class VaultFlowTest {
+    @Autowired MockMvc mvc;
+    @Autowired ObjectMapper mapper;
+    @Autowired SecretRepository secretRepository;
+
+    private String login() throws Exception {
+        String body = mvc.perform(post("/api/auth/login").contentType(MediaType.APPLICATION_JSON)
+                        .content("{\"username\":\"admin\",\"password\":\"Admin@123\"}"))
+                .andExpect(status().isOk()).andReturn().getResponse().getContentAsString();
+        return "Bearer " + mapper.readTree(body).get("token").asText();
+    }
+
+    @Test
+    void wrongAdminPasswordIsRejected() throws Exception {
+        mvc.perform(post("/api/auth/login").contentType(MediaType.APPLICATION_JSON)
+                        .content("{\"username\":\"admin\",\"password\":\"nope\"}"))
+                .andExpect(status().isUnauthorized());
+        mvc.perform(get("/api/admin/applications")).andExpect(status().isUnauthorized());
+    }
+
+    @Test
+    void adminCanWriteButNeverReadSecretValues() throws Exception {
+        String token = login();
+        String list = mvc.perform(get("/api/admin/applications").header("Authorization", token))
+                .andExpect(status().isOk()).andReturn().getResponse().getContentAsString();
+        long appId = mapper.readTree(list).get(0).get("id").asLong();
+
+        mvc.perform(put("/api/admin/applications/" + appId + "/envs/dev/secrets/DB_PASSWORD")
+                        .header("Authorization", token).contentType(MediaType.APPLICATION_JSON)
+                        .content("{\"value\":\"rotated-value\"}"))
+                .andExpect(status().isOk())
+                .andExpect(jsonPath("$.version").value(2))
+                .andExpect(jsonPath("$.value").doesNotExist());
+
+        String secrets = mvc.perform(get("/api/admin/applications/" + appId + "/envs/dev/secrets").header("Authorization", token))
+                .andExpect(status().isOk()).andReturn().getResponse().getContentAsString();
+        assertThat(secrets).contains("DB_PASSWORD").doesNotContain("rotated-value").doesNotContain("dummy-dev");
+
+        // stored value is encrypted, not plain text
+        assertThat(secretRepository.findAll()).allSatisfy(s -> assertThat(s.getEncryptedValue()).doesNotContain("dummy"));
+
+        // client reads the new value
+        mvc.perform(get("/api/v1/secrets/DB_PASSWORD")
+                        .header("X-Vault-Client-Id", "order-service-dev")
+                        .header("X-Vault-Client-Secret", "dummy-dev-client-secret"))
+                .andExpect(status().isOk())
+                .andExpect(jsonPath("$.value").value("rotated-value"));
+    }
+
+    @Test
+    void clientCredentialsAreScopedToTheirEnvironment() throws Exception {
+        String body = mvc.perform(get("/api/v1/secrets").param("keys", "DB_URL,NOT_THERE")
+                        .with(r -> { r.addHeader("Authorization", "Basic " + java.util.Base64.getEncoder()
+                                .encodeToString("order-service-qa:dummy-qa-client-secret".getBytes())); return r; }))
+                .andExpect(status().isOk()).andReturn().getResponse().getContentAsString();
+        JsonNode json = mapper.readTree(body);
+        assertThat(json.get("environment").asText()).isEqualTo("qa");
+        assertThat(json.get("secrets").get("DB_URL").asText()).contains("qa-db");
+        assertThat(json.get("missing").get(0).asText()).isEqualTo("NOT_THERE");
+
+        mvc.perform(get("/api/v1/secrets")
+                        .header("X-Vault-Client-Id", "order-service-qa")
+                        .header("X-Vault-Client-Secret", "wrong"))
+                .andExpect(status().isUnauthorized());
+    }
+
+    @Test
+    void generatedCredentialWorksAndAdminTokenCannotReadClientApi() throws Exception {
+        String token = login();
+        String list = mvc.perform(get("/api/admin/applications").header("Authorization", token))
+                .andReturn().getResponse().getContentAsString();
+        long appId = mapper.readTree(list).get(0).get("id").asLong();
+        String created = mvc.perform(post("/api/admin/applications/" + appId + "/envs/prod/credentials")
+                        .header("Authorization", token).contentType(MediaType.APPLICATION_JSON).content("{\"label\":\"ci\"}"))
+                .andExpect(status().isCreated()).andReturn().getResponse().getContentAsString();
+        JsonNode cred = mapper.readTree(created);
+
+        mvc.perform(get("/api/v1/secrets")
+                        .header("X-Vault-Client-Id", cred.get("clientId").asText())
+                        .header("X-Vault-Client-Secret", cred.get("clientSecret").asText()))
+                .andExpect(status().isOk())
+                .andExpect(jsonPath("$.environment").value("prod"))
+                .andExpect(jsonPath("$.secrets.DB_USERNAME").value("orders_prod"));
+
+        mvc.perform(get("/api/v1/secrets").header("Authorization", token)).andExpect(status().isUnauthorized());
+    }
+}
