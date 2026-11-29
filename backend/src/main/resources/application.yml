@@ -5,14 +5,20 @@ spring:
   application:
     name: vault-manager
   datasource:
-    # File-based H2 so data survives restarts. Swap for PostgreSQL/MySQL in production (see README).
-    url: ${VAULT_DB_URL:jdbc:h2:file:./data/vaultdb;AUTO_SERVER=TRUE}
-    username: ${VAULT_DB_USER:sa}
-    password: ${VAULT_DB_PASSWORD:}
+    # PostgreSQL. Start the local database with: docker compose up -d  (see docker-compose.yml)
+    url: ${VAULT_DB_URL:jdbc:postgresql://localhost:5434/vault}
+    username: ${VAULT_DB_USER:vault}
+    password: ${VAULT_DB_PASSWORD:vault_dummy_password}
+    hikari:
+      maximum-pool-size: ${VAULT_DB_POOL_SIZE:10}
   jpa:
     hibernate:
-      ddl-auto: update
+      # Schema is owned by Flyway (src/main/resources/db/migration); Hibernate only checks it matches.
+      ddl-auto: validate
     open-in-view: false
+  flyway:
+    enabled: true
+    locations: classpath:db/migration
 
 management:
   endpoints:

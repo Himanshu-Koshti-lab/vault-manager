@@ -26,7 +26,7 @@ export default function AuditLog() {
         </div>
       </div>
       {error && <div className="alert error">{error}</div>}
-      <section className="card">
+      <section className="card table-wrap">
         <table>
           <thead>
             <tr><th>Time</th><th>Actor</th><th>Action</th><th>Application</th><th>Env</th><th>Details</th></tr>
@@ -35,11 +35,11 @@ export default function AuditLog() {
             {shown.map((e) => (
               <tr key={e.id}>
                 <td className="nowrap">{fmt(e.timestamp)}</td>
-                <td><span className={`pill ${e.actorType === 'ADMIN' ? 'admin' : 'client'}`}>{e.actorType.toLowerCase()}</span> {e.actor}</td>
+                <td className="actor"><span className={`pill ${e.actorType === 'ADMIN' ? 'admin' : 'client'}`}>{e.actorType.toLowerCase()}</span> {e.actor}</td>
                 <td><code>{e.action}</code></td>
                 <td>{e.application || '—'}</td>
                 <td>{e.environment ? <span className={`pill env-${e.environment}`}>{e.environment}</span> : '—'}</td>
-                <td className="small">{e.details}</td>
+                <td className="small details">{e.details}</td>
               </tr>
             ))}
           </tbody>

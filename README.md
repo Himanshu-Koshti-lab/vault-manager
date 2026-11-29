@@ -14,6 +14,18 @@ A small secrets vault: it stores **key/value secrets per application and environ
 
 ---
 
+## Screenshots
+
+| | |
+|---|---|
+| **Admin login**<br>![Admin login](docs/screenshots/01-login.png) | **Applications**, with secret counts per environment<br>![Applications](docs/screenshots/02-applications.png) |
+| **Secrets for one environment.** Values are always masked<br>![Secrets](docs/screenshots/03-secrets-dev.png) | **Updating a secret** is write-only: the current value is never loaded<br>![Update secret](docs/screenshots/04-update-secret.png) |
+| **New client credential**, with the secret shown once<br>![Credential created](docs/screenshots/05-credential-created.png) | **Audit log** of admin changes and client reads<br>![Audit log](docs/screenshots/06-audit-log.png) |
+
+> The credential in the screenshot was revoked straight after it was taken, so the secret shown doesn't work.
+
+---
+
 ## Contents
 
 1. [Architecture](#architecture)
@@ -44,8 +56,8 @@ A small secrets vault: it stores **key/value secrets per application and environ
  │  order-service (prod)│  /api/v1/**      └──────────────┬───────────────┘
  └──────────────────────┘                                 │ JPA
                                                 ┌─────────▼─────────┐
-                                                │  H2 (file) / any  │
-                                                │  JDBC database    │
+                                                │  PostgreSQL 17    │
+                                                │  (Flyway schema)  │
                                                 └───────────────────┘
 ```
 
@@ -89,8 +101,23 @@ the admin UI never gets a secret value.
 
 * Java **21+** (Maven is not needed: the bundled `./mvnw` downloads it)
 * Node.js **18+** and npm
+* Docker with Docker Compose, for PostgreSQL and for the tests
 
-### 1. Start the backend
+### 1. Start PostgreSQL
+
+```bash
+docker compose up -d        # from the repository root
+```
+
+This starts PostgreSQL 17 in the container `vault-manager-postgres` on **localhost:5434**
+(database `vault`, user `vault`, password `vault_dummy_password`, all dummy values). Port 5434 avoids
+clashing with any other Postgres already on 5432. Data is kept in the `vault-pgdata` Docker volume;
+`docker compose down -v` deletes it.
+
+To use an existing PostgreSQL server instead, set `VAULT_DB_URL`, `VAULT_DB_USER` and
+`VAULT_DB_PASSWORD` (see [Configuration](#configuration)).
+
+### 2. Start the backend
 
 ```bash
 cd backend
@@ -98,8 +125,8 @@ cd backend
 # or: ./mvnw package && java -jar target/vault-manager-1.0.0.jar
 ```
 
-The backend starts on **http://localhost:8080** and stores its data in `backend/data/vaultdb.mv.db`.
-On first start it seeds:
+The backend starts on **http://localhost:8080**. On startup, Flyway creates or upgrades the database
+schema. On first start the backend also seeds:
 
 * admin user **`admin` / `Admin@123`**
 * a demo application **`order-service`** with dummy secrets in dev, qa and prod
@@ -114,7 +141,7 @@ On first start it seeds:
 
 Health check: `curl http://localhost:8080/actuator/health`
 
-### 2. Start the admin UI
+### 3. Start the admin UI
 
 ```bash
 cd frontend
@@ -125,7 +152,7 @@ npm run dev
 Open **http://localhost:5173** and log in with `admin` / `Admin@123`.
 The Vite dev server proxies `/api` to `http://localhost:8080`.
 
-### 3. Try the consumer API
+### 4. Try the consumer API
 
 ```bash
 curl -s "http://localhost:8080/api/v1/secrets?keys=DB_URL,DB_PASSWORD" \
@@ -151,8 +178,9 @@ curl -s "http://localhost:8080/api/v1/secrets?keys=DB_URL,DB_PASSWORD" \
 cd backend && ./mvnw test
 ```
 
-The tests cover admin login, write-only behaviour (the admin API never returns a value), encryption at
-rest, credential scoping per environment, newly generated credentials, and rejection of wrong credentials.
+The tests start a throwaway PostgreSQL 17 container with Testcontainers, so **Docker must be running**.
+They cover admin login, write-only behaviour (the admin API never returns a value), encryption at rest,
+credential scoping per environment, newly generated credentials, and rejection of wrong credentials.
 
 ---
 
@@ -279,7 +307,9 @@ Every backend setting can be overridden with an environment variable. The defaul
 | `VAULT_ADMIN_PASSWORD` | `Admin@123` | initial admin password, stored as BCrypt |
 | `VAULT_SEED_DEMO` | `true` | seed the `order-service` demo data |
 | `VAULT_CORS_ORIGINS` | `http://localhost:5173` | comma-separated origins allowed to call the admin API |
-| `VAULT_DB_URL` / `VAULT_DB_USER` / `VAULT_DB_PASSWORD` | H2 file `./data/vaultdb` | JDBC connection |
+| `VAULT_DB_URL` | `jdbc:postgresql://localhost:5434/vault` | PostgreSQL JDBC URL |
+| `VAULT_DB_USER` / `VAULT_DB_PASSWORD` | `vault` / `vault_dummy_password` | database login |
+| `VAULT_DB_POOL_SIZE` | `10` | maximum database connections |
 
 > 🔑 **Keep the master key safe.** If you lose `VAULT_MASTER_KEY`, every stored secret is lost. If you
 > change it, existing secrets can't be decrypted (startup still works, but reads fail). Store it outside the
@@ -292,22 +322,23 @@ Frontend (`frontend/.env`, see `.env.example`):
 | `VITE_API_BASE_URL` | Backend URL when the UI is hosted separately. Leave empty when using the Vite proxy or a reverse proxy |
 | `VITE_PUBLIC_VAULT_URL` | URL shown in the "Use from a backend" snippet |
 
-### Using PostgreSQL instead of H2
+### Database and schema migrations
 
-Add the driver to `backend/pom.xml`:
+The vault uses **PostgreSQL** (tested with 17). The schema is managed by **Flyway**:
 
-```xml
-<dependency>
-  <groupId>org.postgresql</groupId>
-  <artifactId>postgresql</artifactId>
-  <scope>runtime</scope>
-</dependency>
-```
+* Migration scripts are in `backend/src/main/resources/db/migration` (`V1__init_schema.sql`, …).
+* They run automatically at startup. Hibernate runs with `ddl-auto: validate`, so it **checks** that the
+  schema matches the entities but never changes it.
+* To change the schema, add a new script such as `V2__add_column.sql`. **Never edit a migration that
+  has already been applied**, because Flyway checks every applied script against its stored checksum.
 
-Then start with:
+The database user needs permission to create tables in its schema. Flyway records what it has applied
+in the `flyway_schema_history` table.
+
+Connect to the local database:
 
 ```bash
-VAULT_DB_URL=jdbc:postgresql://localhost:5432/vault VAULT_DB_USER=vault VAULT_DB_PASSWORD=*** java -jar target/vault-manager-1.0.0.jar
+docker exec -it vault-manager-postgres psql -U vault -d vault
 ```
 
 ### Production build of the UI
@@ -328,7 +359,7 @@ This project is a working reference implementation. Before you trust it with rea
 - [ ] Replace **all** dummy values: master key, JWT secret, admin password. Set `VAULT_SEED_DEMO=false`
       and delete the demo `order-service` credentials.
 - [ ] Serve over **HTTPS only**. Client secrets and values travel in requests and responses.
-- [ ] Use a real database with backups. The backups contain only ciphertext and hashes, but keep them
+- [ ] Use a managed or replicated PostgreSQL with backups, and a strong, unique database password. The backups contain only ciphertext and hashes, but keep them
       private anyway.
 - [ ] Keep the master key in a KMS or HSM, or at least separate from the database.
 - [ ] Change the admin password after the first login (Account page).
@@ -354,8 +385,10 @@ Until HTTPS is in place, run the vault only on `localhost` or a trusted network.
 
 ```
 vault-manager/
+├── docker-compose.yml               local PostgreSQL 17 (port 5434)
 ├── backend/                         Spring Boot 3.5 (Java 21)
 │   ├── pom.xml, mvnw
+│   ├── src/main/resources/db/migration/   Flyway SQL migrations
 │   └── src/main/java/com/example/vault/
 │       ├── config/       SecurityConfig (2 filter chains), VaultProperties, DataSeeder
 │       ├── crypto/       SecretCipher (AES-256-GCM)

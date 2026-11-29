@@ -5,6 +5,9 @@ import Modal from '../components/Modal'
 import SecretInput from '../components/SecretInput'
 import { ENVS } from './Applications'
 
+// Address consumer services use to reach the vault API (not the admin UI's own address).
+const VAULT_URL = import.meta.env.VITE_PUBLIC_VAULT_URL || 'http://localhost:8080'
+
 export default function ApplicationDetail() {
   const { appId } = useParams()
   const navigate = useNavigate()
@@ -238,7 +241,7 @@ function NewCredential({ cred, onClose }) {
     <Modal title="Credential created" onClose={onClose}>
       <div className="alert warn">Copy the client secret now — it is stored as a BCrypt hash and <b>cannot be shown again</b>.</div>
       <dl className="cred">
-        <dt>Vault URL</dt><dd><code>{window.location.origin}</code></dd>
+        <dt>Vault URL</dt><dd><code>{VAULT_URL}</code></dd>
         <dt>Client ID</dt>
         <dd><code>{cred.clientId}</code> <button className="btn small" onClick={() => copy('id', cred.clientId)}>{copied === 'id' ? 'Copied' : 'Copy'}</button></dd>
         <dt>Client secret</dt>
@@ -251,12 +254,11 @@ function NewCredential({ cred, onClose }) {
 }
 
 function IntegrationHint({ env }) {
-  const host = import.meta.env.VITE_PUBLIC_VAULT_URL || 'http://localhost:8080'
   return (
     <section className="card">
       <h3>Use from a backend</h3>
-      <p className="muted">Call the vault with the client id and secret generated above. See the README for Java/Spring, Node and Python examples.</p>
-      <pre>{`curl -s ${host}/api/v1/secrets?keys=DB_URL,DB_PASSWORD \\
+      <p className="muted">Call the vault with the client id and secret generated above. For Spring Boot, Java, Node.js, Python, Docker and Kubernetes, see <code>docs/consumer-integration.md</code> in the repository.</p>
+      <pre>{`curl -s ${VAULT_URL}/api/v1/secrets?keys=DB_URL,DB_PASSWORD \\
   -H "X-Vault-Client-Id: <client-id-for-${env}>" \\
   -H "X-Vault-Client-Secret: <client-secret>"`}</pre>
     </section>

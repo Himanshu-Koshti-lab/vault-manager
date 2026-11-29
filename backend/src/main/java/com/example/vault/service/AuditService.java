@@ -6,6 +6,7 @@ import com.example.vault.repository.AuditEventRepository;
 import com.example.vault.web.dto.Dtos.AuditView;
 import org.springframework.data.domain.PageRequest;
 import org.springframework.stereotype.Service;
+import org.springframework.transaction.annotation.Propagation;
 import org.springframework.transaction.annotation.Transactional;
 
 import java.util.List;
@@ -23,7 +24,11 @@ public class AuditService {
         repo.save(new AuditEvent(actor, "ADMIN", action, app, env, details));
     }
 
-    @Transactional
+    /**
+     * Client reads run inside read-only transactions (which PostgreSQL enforces), so the audit
+     * entry is written in its own transaction.
+     */
+    @Transactional(propagation = Propagation.REQUIRES_NEW)
     public void client(String clientId, String action, String app, Environment env, String details) {
         repo.save(new AuditEvent(clientId, "CLIENT", action, app, env, details));
     }

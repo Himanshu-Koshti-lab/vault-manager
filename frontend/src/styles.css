@@ -99,3 +99,8 @@ dl.cred dd { margin: 0; }
 .login-card > .muted { text-align: center; margin: -10px 0 4px; }
 .login-logo { font-size: 2.2rem; text-align: center; }
 .hint { font-size: .82rem; color: var(--muted); text-align: center; margin: 0; }
+
+/* keep long audit details and ids inside their card */
+.table-wrap { overflow-x: auto; }
+td.details { word-break: break-word; min-width: 220px; }
+td.actor { white-space: nowrap; }

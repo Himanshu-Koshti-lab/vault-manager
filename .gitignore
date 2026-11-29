@@ -3,7 +3,7 @@ target/
 dist/
 node_modules/
 
-# local H2 database (contains encrypted secrets + bcrypt hashes)
+# old local H2 database files from v1.0.0 (contain encrypted secrets + bcrypt hashes)
 backend/data/
 *.mv.db
 *.trace.db
