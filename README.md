@@ -128,7 +128,7 @@ To use an existing PostgreSQL server instead, set `VAULT_DB_URL`, `VAULT_DB_USER
 ```bash
 cd backend
 ./mvnw spring-boot:run
-# or: ./mvnw package && java -jar target/vault-manager-1.1.0.jar
+# or: ./mvnw package && java -jar target/vault-manager-1.2.0.jar
 ```
 
 The backend starts on **http://localhost:8080**. On startup, Flyway creates or upgrades the database
