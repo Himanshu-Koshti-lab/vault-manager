@@ -1,0 +1,26 @@
+# Local PostgreSQL for Vault Manager.
+#   docker compose up -d      start
+#   docker compose down       stop (data is kept in the vault-pgdata volume)
+#   docker compose down -v    stop AND delete all data
+# Credentials are DUMMY values for local development only.
+services:
+  postgres:
+    image: postgres:17-alpine
+    container_name: vault-manager-postgres
+    environment:
+      POSTGRES_DB: vault
+      POSTGRES_USER: vault
+      POSTGRES_PASSWORD: vault_dummy_password
+    ports:
+      - "5434:5432"   # 5434 on the host to avoid clashing with other local Postgres instances
+    volumes:
+      - vault-pgdata:/var/lib/postgresql/data
+    healthcheck:
+      test: ["CMD-SHELL", "pg_isready -U vault -d vault"]
+      interval: 5s
+      timeout: 3s
+      retries: 10
+    restart: unless-stopped
+
+volumes:
+  vault-pgdata:
