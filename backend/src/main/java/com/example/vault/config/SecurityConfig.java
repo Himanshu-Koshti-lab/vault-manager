@@ -2,6 +2,9 @@ package com.example.vault.config;
 
 import com.example.vault.security.ClientCredentialsAuthFilter;
 import com.example.vault.security.JsonAuthEntryPoint;
+import com.example.vault.security.RequireHttpsFilter;
+import org.springframework.boot.web.servlet.FilterRegistrationBean;
+import org.springframework.core.Ordered;
 import com.example.vault.service.CredentialService;
 import com.example.vault.web.dto.ApiError;
 import com.fasterxml.jackson.databind.ObjectMapper;
@@ -50,6 +53,7 @@ public class SecurityConfig {
     @Order(1)
     SecurityFilterChain clientApiChain(HttpSecurity http, CredentialService credentials, ObjectMapper mapper) throws Exception {
         http.securityMatcher("/api/v1/**")
+                .headers(h -> h.httpStrictTransportSecurity(hsts -> hsts.maxAgeInSeconds(31536000).includeSubDomains(true)))
                 .csrf(c -> c.disable())
                 .cors(c -> c.disable())
                 .httpBasic(b -> b.disable())
@@ -74,11 +78,12 @@ public class SecurityConfig {
 
         JsonAuthEntryPoint entryPoint = new JsonAuthEntryPoint(mapper, "Admin login required");
         http.securityMatcher("/api/**", "/actuator/**")
+                .headers(h -> h.httpStrictTransportSecurity(hsts -> hsts.maxAgeInSeconds(31536000).includeSubDomains(true)))
                 .csrf(c -> c.disable())
                 .cors(Customizer.withDefaults())
                 .sessionManagement(s -> s.sessionCreationPolicy(SessionCreationPolicy.STATELESS))
                 .authorizeHttpRequests(a -> a
-                        .requestMatchers("/api/auth/login", "/actuator/health").permitAll()
+                        .requestMatchers("/api/auth/login", "/api/auth/transport-key", "/actuator/health").permitAll()
                         .requestMatchers("/api/auth/**", "/api/admin/**").hasRole("ADMIN")
                         .anyRequest().denyAll())
                 .oauth2ResourceServer(o -> o.jwt(j -> j.jwtAuthenticationConverter(converter))
@@ -90,6 +95,15 @@ public class SecurityConfig {
                             mapper.writeValue(res.getOutputStream(), ApiError.of(HttpStatus.FORBIDDEN, "Access denied"));
                         }));
         return http.build();
+    }
+
+    /** Runs before everything else (including Spring Security) when vault.security.require-https=true. */
+    @Bean
+    FilterRegistrationBean<RequireHttpsFilter> requireHttpsFilter(VaultProperties props, ObjectMapper mapper) {
+        FilterRegistrationBean<RequireHttpsFilter> reg = new FilterRegistrationBean<>(new RequireHttpsFilter(mapper));
+        reg.setOrder(Ordered.HIGHEST_PRECEDENCE);
+        reg.setEnabled(props.security() != null && props.security().requireHttps());
+        return reg;
     }
 
     @Bean

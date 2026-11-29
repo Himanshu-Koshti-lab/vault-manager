@@ -1,5 +1,7 @@
 package com.example.vault.web;
 
+import com.example.vault.crypto.TransportContext;
+import com.example.vault.crypto.TransportCryptoService;
 import com.example.vault.domain.Environment;
 import com.example.vault.domain.VaultApplication;
 import com.example.vault.service.ApplicationService;
@@ -7,6 +9,8 @@ import com.example.vault.service.AuditService;
 import com.example.vault.service.CredentialService;
 import com.example.vault.service.SecretService;
 import com.example.vault.web.dto.Dtos.*;
+
+import static com.example.vault.web.dto.Dtos.MAX_VALUE_LENGTH;
 import jakarta.validation.Valid;
 import org.springframework.http.HttpStatus;
 import org.springframework.http.ResponseEntity;
@@ -27,13 +31,15 @@ public class AdminController {
     private final SecretService secrets;
     private final CredentialService credentials;
     private final AuditService audit;
+    private final TransportCryptoService transport;
 
     public AdminController(ApplicationService applications, SecretService secrets,
-                           CredentialService credentials, AuditService audit) {
+                           CredentialService credentials, AuditService audit, TransportCryptoService transport) {
         this.applications = applications;
         this.secrets = secrets;
         this.credentials = credentials;
         this.audit = audit;
+        this.transport = transport;
     }
 
     // ---------------------------------------------------------------- applications
@@ -71,13 +77,17 @@ public class AdminController {
     @ResponseStatus(HttpStatus.CREATED)
     public SecretMetadata createSecret(@AuthenticationPrincipal Jwt jwt, @PathVariable Long appId, @PathVariable String env,
                                        @Valid @RequestBody CreateSecretRequest req) {
-        return secrets.create(applications.find(appId), Environment.from(env), req.key(), req.value(), jwt.getSubject());
+        Environment e = Environment.from(env);
+        String value = openValue(req.value(), TransportContext.secretCreate(appId, e, req.key()));
+        return secrets.create(applications.find(appId), e, req.key(), value, jwt.getSubject());
     }
 
     @PutMapping("/applications/{appId}/envs/{env}/secrets/{key}")
     public SecretMetadata updateSecret(@AuthenticationPrincipal Jwt jwt, @PathVariable Long appId, @PathVariable String env,
                                        @PathVariable String key, @Valid @RequestBody UpdateSecretRequest req) {
-        return secrets.update(applications.find(appId), Environment.from(env), key, req.value(), jwt.getSubject());
+        Environment e = Environment.from(env);
+        String value = openValue(req.value(), TransportContext.secretUpdate(appId, e, key));
+        return secrets.update(applications.find(appId), e, key, value, jwt.getSubject());
     }
 
     @DeleteMapping("/applications/{appId}/envs/{env}/secrets/{key}")
@@ -116,6 +126,14 @@ public class AdminController {
                                                  @PathVariable String clientId) {
         credentials.revoke(applications.find(appId), clientId, jwt.getSubject());
         return ResponseEntity.noContent().build();
+    }
+
+    /** Decrypts an in-browser encrypted secret value and validates it. */
+    private String openValue(EncryptedPayload payload, String context) {
+        String value = transport.open(payload, context, "value").get("value");
+        if (value.isBlank()) throw ApiException.badRequest("value: must not be blank");
+        if (value.length() > MAX_VALUE_LENGTH) throw ApiException.badRequest("value: at most " + MAX_VALUE_LENGTH + " characters");
+        return value;
     }
 
     // ---------------------------------------------------------------- audit

@@ -1,0 +1,26 @@
+# Activate with SPRING_PROFILES_ACTIVE=tls to let Spring Boot terminate HTTPS itself
+# (single machine without a reverse proxy, or end-to-end TLS behind a load balancer).
+# Certificate and key are PEM files. For local development generate them with scripts/generate-dev-cert.sh.
+server:
+  port: ${PORT:8443}
+  ssl:
+    bundle: vault-tls
+  http2:
+    enabled: true
+
+spring:
+  ssl:
+    bundle:
+      pem:
+        vault-tls:
+          # Pick up renewed certificates (e.g. Let's Encrypt) without a restart.
+          reload-on-update: true
+          keystore:
+            certificate: file:${VAULT_TLS_CERT:../certs/dev-cert.pem}
+            private-key: file:${VAULT_TLS_KEY:../certs/dev-key.pem}
+          options:
+            enabled-protocols: [TLSv1.3, TLSv1.2]
+
+vault:
+  security:
+    require-https: ${VAULT_REQUIRE_HTTPS:true}

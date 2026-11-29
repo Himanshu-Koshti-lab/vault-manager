@@ -1,4 +1,7 @@
-// Thin fetch wrapper for the admin API. The admin API never returns secret values.
+// Thin fetch wrapper for the admin API. The admin API never returns secret values, and passwords and
+// secret values are encrypted in the browser before they are sent (see transportCrypto.js).
+import { seal, transportContext } from './transportCrypto'
+
 const BASE = import.meta.env.VITE_API_BASE_URL || ''
 const TOKEN_KEY = 'vault.token'
 
@@ -26,16 +29,42 @@ async function request(method, path, body) {
   }
   if (res.status === 204) return null
   const data = await res.json().catch(() => null)
-  if (!res.ok) throw new Error(data?.message || `Request failed (${res.status})`)
+  if (!res.ok) {
+    const err = new Error(data?.message || `Request failed (${res.status})`)
+    err.code = data?.code
+    err.status = res.status
+    throw err
+  }
   return data
+}
+
+/**
+ * Fetches the transport key + single-use nonce, encrypts `fields` and calls `send(payload)`.
+ * If the key rotated or the nonce expired meanwhile, it retries once with a fresh key.
+ */
+async function sealed(context, fields, send) {
+  for (let attempt = 0; ; attempt++) {
+    const transport = await request('GET', '/api/auth/transport-key')
+    const payload = await seal(transport, context, fields)
+    try {
+      return await send(payload)
+    } catch (e) {
+      const retryable = e.code === 'TRANSPORT_KEY_UNKNOWN' || e.code === 'TRANSPORT_NONCE_REJECTED'
+      if (attempt === 0 && retryable) continue
+      throw e
+    }
+  }
 }
 
 const app = (id) => `/api/admin/applications/${id}`
 
 export const api = {
-  login: (username, password) => request('POST', '/api/auth/login', { username, password }),
-  changePassword: (currentPassword, newPassword) =>
-    request('POST', '/api/auth/change-password', { currentPassword, newPassword }),
+  login: (username, password) =>
+    sealed(transportContext.login(username), { password },
+      (payload) => request('POST', '/api/auth/login', { username, password: payload })),
+  changePassword: (username, currentPassword, newPassword) =>
+    sealed(transportContext.changePassword(username), { currentPassword, newPassword },
+      (payload) => request('POST', '/api/auth/change-password', { passwords: payload })),
 
   listApps: () => request('GET', '/api/admin/applications'),
   getApp: (id) => request('GET', app(id)),
@@ -43,9 +72,12 @@ export const api = {
   deleteApp: (id) => request('DELETE', app(id)),
 
   listSecrets: (id, env) => request('GET', `${app(id)}/envs/${env}/secrets`),
-  createSecret: (id, env, key, value) => request('POST', `${app(id)}/envs/${env}/secrets`, { key, value }),
+  createSecret: (id, env, key, value) =>
+    sealed(transportContext.secretCreate(id, env, key), { value },
+      (payload) => request('POST', `${app(id)}/envs/${env}/secrets`, { key, value: payload })),
   updateSecret: (id, env, key, value) =>
-    request('PUT', `${app(id)}/envs/${env}/secrets/${encodeURIComponent(key)}`, { value }),
+    sealed(transportContext.secretUpdate(id, env, key), { value },
+      (payload) => request('PUT', `${app(id)}/envs/${env}/secrets/${encodeURIComponent(key)}`, { value: payload })),
   deleteSecret: (id, env, key) => request('DELETE', `${app(id)}/envs/${env}/secrets/${encodeURIComponent(key)}`),
 
   listCredentials: (id, env) => request('GET', `${app(id)}/envs/${env}/credentials`),

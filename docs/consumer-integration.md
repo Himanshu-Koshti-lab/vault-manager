@@ -44,9 +44,15 @@ Your application needs **three values**:
 
 | Variable | Example (dummy) | Meaning |
 |---|---|---|
-| `VAULT_URL` | `http://localhost:8080` | Host URL of Vault Manager |
+| `VAULT_URL` | `http://localhost:8080` (dev) / `https://vault.example.com` (real) | Host URL of Vault Manager. **Always `https://` outside local development** |
 | `VAULT_CLIENT_ID` | `order-service-prod` | Identifies the application **and** the environment |
 | `VAULT_CLIENT_SECRET` | `dummy-prod-client-secret` | Shown only once, when the credential is generated |
+
+> 🔒 **Use HTTPS.** The client secret travels in every request and the secrets come back in the response,
+> so outside local development `VAULT_URL` must start with `https://`. With `VAULT_REQUIRE_HTTPS=true` the
+> vault rejects plain HTTP (`403 HTTPS_REQUIRED`). If the vault uses an internal CA, see
+> [encryption-and-https.md, section 10](encryption-and-https.md#10-consumer-applications-and-https) for how
+> to trust it in Java, Node.js and Python. Never turn off certificate checks.
 
 **The environment comes from the credential, not from your code.** Each credential belongs to one
 application and one environment. Deploy the same build with the `…-dev` credential in dev and the
@@ -529,6 +535,8 @@ keep the secrets they already loaded.
 | `missing: ["X"]` | Key not created in this environment, or different capitalisation (keys are case-sensitive) | Add the key in the correct environment tab |
 | Values from the wrong environment | Wrong credential deployed | Check `environment` in the response. It comes from the credential |
 | Startup is slow (~0.2 s per call) | BCrypt check of the client secret, which is slow on purpose | Fetch everything in **one** call at startup and keep it in memory |
+| `403 HTTPS_REQUIRED` | `VAULT_URL` uses `http://` | Switch to `https://` |
+| `PKIX path building failed` / `CERTIFICATE_VERIFY_FAILED` | Vault certificate is from a CA your runtime doesn't trust | Trust the CA ([encryption-and-https.md §10](encryption-and-https.md#10-consumer-applications-and-https)) |
 | `Connection refused` / timeout | Vault unreachable from this network | Check `VAULT_URL`, DNS and firewall rules. The service is meant to fail at startup in this case |
 | Spring: `Could not resolve placeholder 'DB_URL'` | Post-processor not registered, or `vault.enabled=false` | Check `META-INF/spring.factories` and the class name in it |
 
@@ -545,5 +553,4 @@ The **Audit log** page in the admin UI shows every read (`SECRETS_READ`) and eve
 - [ ] The service **fails fast** if the vault can't be reached or `missing` isn't empty.
 - [ ] Secret values are **never logged**, not even at debug level.
 - [ ] Ask only for the keys you need (`keys=`), so a leaked credential exposes as little as possible.
-- [ ] Use `https://` for `VAULT_URL` outside local development. Until the vault has HTTPS, see
-      *Known limitations* in the [README](../README.md#known-limitations-and-roadmap).
+- [ ] Use `https://` for `VAULT_URL` outside local development, and keep certificate checks on.

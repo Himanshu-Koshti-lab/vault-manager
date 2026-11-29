@@ -1,12 +1,13 @@
 {
   "name": "vault-manager-ui",
   "private": true,
-  "version": "1.1.0",
+  "version": "1.2.0",
   "type": "module",
   "scripts": {
     "dev": "vite",
     "build": "vite build",
-    "preview": "vite preview"
+    "preview": "vite preview",
+    "dev:https": "VITE_DEV_HTTPS=true VAULT_API_TARGET=https://localhost:8443 vite"
   },
   "dependencies": {
     "react": "^19.3.1",

@@ -1,9 +1,13 @@
 package com.example.vault.web;
 
+import com.example.vault.crypto.TransportContext;
+import com.example.vault.crypto.TransportCryptoService;
 import com.example.vault.service.AdminAuthService;
 import com.example.vault.web.dto.Dtos.ChangePasswordRequest;
 import com.example.vault.web.dto.Dtos.LoginRequest;
 import com.example.vault.web.dto.Dtos.LoginResponse;
+import com.example.vault.web.dto.Dtos.TransportKeyResponse;
+import org.springframework.http.CacheControl;
 import jakarta.validation.Valid;
 import org.springframework.http.ResponseEntity;
 import org.springframework.security.core.annotation.AuthenticationPrincipal;
@@ -16,14 +20,23 @@ import java.util.Map;
 @RequestMapping("/api/auth")
 public class AuthController {
     private final AdminAuthService auth;
+    private final TransportCryptoService transport;
 
-    public AuthController(AdminAuthService auth) {
+    public AuthController(AdminAuthService auth, TransportCryptoService transport) {
         this.auth = auth;
+        this.transport = transport;
+    }
+
+    /** Public key + single-use nonce for encrypting a password or secret value in the browser. */
+    @GetMapping("/transport-key")
+    public ResponseEntity<TransportKeyResponse> transportKey() {
+        return ResponseEntity.ok().cacheControl(CacheControl.noStore()).body(transport.issue());
     }
 
     @PostMapping("/login")
     public LoginResponse login(@Valid @RequestBody LoginRequest req) {
-        return auth.login(req.username(), req.password());
+        String password = transport.open(req.password(), TransportContext.login(req.username()), "password").get("password");
+        return auth.login(req.username(), password);
     }
 
     @GetMapping("/me")
@@ -33,7 +46,11 @@ public class AuthController {
 
     @PostMapping("/change-password")
     public ResponseEntity<Void> changePassword(@AuthenticationPrincipal Jwt jwt, @Valid @RequestBody ChangePasswordRequest req) {
-        auth.changePassword(jwt.getSubject(), req.currentPassword(), req.newPassword());
+        Map<String, String> p = transport.open(req.passwords(), TransportContext.changePassword(jwt.getSubject()),
+                "currentPassword", "newPassword");
+        String next = p.get("newPassword");
+        if (next.length() < 8 || next.length() > 128) throw ApiException.badRequest("newPassword: must be 8-128 characters");
+        auth.changePassword(jwt.getSubject(), p.get("currentPassword"), next);
         return ResponseEntity.noContent().build();
     }
 }

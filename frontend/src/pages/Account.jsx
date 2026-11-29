@@ -13,7 +13,7 @@ export default function Account() {
     e.preventDefault()
     if (next !== confirmNext) return setMsg({ type: 'error', text: 'New passwords do not match' })
     try {
-      await api.changePassword(current, next)
+      await api.changePassword(user, current, next)
       setCurrent(''); setNext(''); setConfirmNext('')
       setMsg({ type: 'success', text: 'Password changed' })
     } catch (err) {

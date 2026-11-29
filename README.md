@@ -6,8 +6,14 @@ A small secrets vault: it stores **key/value secrets per application and environ
   The UI **can't show a stored secret value**. Values can be written but never read back.
 - **Consumer API (Spring Boot).** Backend applications use a **host URL + client id + client secret** to
   get the secrets they need at startup.
-- **Security.** The admin password and client secrets are stored as **BCrypt** hashes. Secret values are
-  stored **AES-256-GCM encrypted**. Every change and every read goes into an audit log.
+- **Security.**
+  - **HTTPS** with HSTS. Plain-HTTP requests can be refused.
+  - Passwords and secret values are **encrypted in the browser** before they're sent.
+  - Secret values are stored **AES-256-GCM encrypted**; the admin password and client secrets are stored as
+    **BCrypt** hashes.
+  - Every change and every read goes into an audit log.
+  - Details and deployment guides (AWS, your own server) are in
+    **[docs/encryption-and-https.md](docs/encryption-and-https.md)**.
 
 > ⚠️ Every password, key, URL and credential in this repository is a **dummy value** for local development.
 > Replace all of them before any real use (see [Configuration](#configuration)).
@@ -122,7 +128,7 @@ To use an existing PostgreSQL server instead, set `VAULT_DB_URL`, `VAULT_DB_USER
 ```bash
 cd backend
 ./mvnw spring-boot:run
-# or: ./mvnw package && java -jar target/vault-manager-1.1.0.jar
+# or: ./mvnw package && java -jar target/vault-manager-1.2.0.jar
 ```
 
 The backend starts on **http://localhost:8080**. On startup, Flyway creates or upgrades the database
@@ -171,6 +177,17 @@ curl -s "http://localhost:8080/api/v1/secrets?keys=DB_URL,DB_PASSWORD" \
   "missing": []
 }
 ```
+
+### Optional: run everything over HTTPS locally
+
+```bash
+./scripts/generate-dev-cert.sh                              # self-signed cert for localhost, in certs/
+cd backend && SPRING_PROFILES_ACTIVE=tls ./mvnw spring-boot:run     # https://localhost:8443
+cd frontend && npm run dev:https                            # https://localhost:5173
+```
+
+See [docs/encryption-and-https.md](docs/encryption-and-https.md#4-https-for-local-development) for
+trusting the certificate, and for deploying with HTTPS on AWS or your own server.
 
 ### Run the tests
 
@@ -246,11 +263,16 @@ All responses are JSON. Errors look like this:
 
 | Method | Path | Body | Notes |
 |---|---|---|---|
-| POST | `/api/auth/login` | `{"username","password"}` | → `{"token","username","expiresAt"}` |
+| GET | `/api/auth/transport-key` | | public key and single-use nonce for in-browser encryption (public, `no-store`) |
+| POST | `/api/auth/login` | `{"username","password":🔒}` | → `{"token","username","expiresAt"}` |
 | GET | `/api/auth/me` | | current admin |
-| POST | `/api/auth/change-password` | `{"currentPassword","newPassword"}` | 204 |
+| POST | `/api/auth/change-password` | `{"passwords":🔒}` (`currentPassword`, `newPassword`) | 204 |
 
 Admin endpoints need `Authorization: Bearer <token>`.
+
+🔒 = an **encrypted payload** `{"keyId","encryptedKey","iv","ciphertext"}`, never plain text. Plain values
+are rejected with `400 MALFORMED_REQUEST`. The format is described in
+[docs/encryption-and-https.md, section 3](docs/encryption-and-https.md#3-how-in-browser-encryption-works).
 
 ### Admin
 
@@ -263,8 +285,8 @@ Admin endpoints need `Authorization: Bearer <token>`.
 | GET | `/api/admin/applications/{id}` | | application |
 | DELETE | `/api/admin/applications/{id}` | | 204 (also deletes its secrets and credentials) |
 | GET | `/api/admin/applications/{id}/envs/{env}/secrets` | | **metadata only**: key, version, updatedAt, updatedBy |
-| POST | `/api/admin/applications/{id}/envs/{env}/secrets` | `{"key","value"}` | 201, metadata |
-| PUT | `/api/admin/applications/{id}/envs/{env}/secrets/{key}` | `{"value"}` | metadata (version + 1) |
+| POST | `/api/admin/applications/{id}/envs/{env}/secrets` | `{"key","value":🔒}` | 201, metadata |
+| PUT | `/api/admin/applications/{id}/envs/{env}/secrets/{key}` | `{"value":🔒}` | metadata (version + 1) |
 | DELETE | `/api/admin/applications/{id}/envs/{env}/secrets/{key}` | | 204 |
 | GET | `/api/admin/applications/{id}/envs/{env}/credentials` | | client ids, status, last used |
 | POST | `/api/admin/applications/{id}/envs/{env}/credentials` | `{"label"}` (optional) | 201, `{"clientId","clientSecret",…}`, **shown once** |
@@ -306,10 +328,17 @@ Every backend setting can be overridden with an environment variable. The defaul
 | `VAULT_ADMIN_USERNAME` | `admin` | initial admin, created only if missing |
 | `VAULT_ADMIN_PASSWORD` | `Admin@123` | initial admin password, stored as BCrypt |
 | `VAULT_SEED_DEMO` | `true` | seed the `order-service` demo data |
-| `VAULT_CORS_ORIGINS` | `http://localhost:5173` | comma-separated origins allowed to call the admin API |
+| `VAULT_CORS_ORIGINS` | `http://localhost:5173,https://localhost:5173` | comma-separated origins allowed to call the admin API |
+| `VAULT_REQUIRE_HTTPS` | `false` (`true` with the `tls` profile) | refuse requests that didn't arrive over HTTPS. **Set `true` in production** |
+| `SPRING_PROFILES_ACTIVE=tls` + `VAULT_TLS_CERT` / `VAULT_TLS_KEY` | off | let Spring Boot handle HTTPS itself (port 8443, PEM files, hot reload) |
+| `VAULT_BIND_ADDRESS` / `VAULT_FORWARD_HEADERS` | `0.0.0.0` / `native` | bind address, and whether to trust `X-Forwarded-*` from a proxy |
+| `VAULT_TRANSPORT_KEY_ROTATION_HOURS` / `VAULT_TRANSPORT_NONCE_TTL_SECONDS` | `168` / `300` | in-browser encryption key rotation and nonce lifetime |
 | `VAULT_DB_URL` | `jdbc:postgresql://localhost:5434/vault` | PostgreSQL JDBC URL |
 | `VAULT_DB_USER` / `VAULT_DB_PASSWORD` | `vault` / `vault_dummy_password` | database login |
 | `VAULT_DB_POOL_SIZE` | `10` | maximum database connections |
+
+All HTTPS and encryption settings are explained in
+[docs/encryption-and-https.md, section 5](docs/encryption-and-https.md#5-https-settings-reference).
 
 > 🔑 **Keep the master key safe.** If you lose `VAULT_MASTER_KEY`, every stored secret is lost. If you
 > change it, existing secrets can't be decrypted (startup still works, but reads fail). Store it outside the
@@ -358,12 +387,14 @@ This project is a working reference implementation. Before you trust it with rea
 
 - [ ] Replace **all** dummy values: master key, JWT secret, admin password. Set `VAULT_SEED_DEMO=false`
       and delete the demo `order-service` credentials.
-- [ ] Serve over **HTTPS only**. Client secrets and values travel in requests and responses.
-- [ ] Use a managed or replicated PostgreSQL with backups, and a strong, unique database password. The backups contain only ciphertext and hashes, but keep them
-      private anyway.
+- [ ] Serve over **HTTPS only**, and set `VAULT_REQUIRE_HTTPS=true`. Follow the AWS or own-server guide in
+      [docs/encryption-and-https.md](docs/encryption-and-https.md) and its verification checklist.
+- [ ] Use a managed or replicated PostgreSQL with backups, TLS (`sslmode=verify-full`) and a strong, unique
+      database password. The backups contain only ciphertext and hashes, but keep them private anyway.
 - [ ] Keep the master key in a KMS or HSM, or at least separate from the database.
 - [ ] Change the admin password after the first login (Account page).
-- [ ] Add rate limiting or lockout on `/api/auth/login` and `/api/v1/**`. It isn't included.
+- [ ] Add rate limiting on `/api/auth/login` and `/api/v1/**` at the load balancer, WAF or nginx. The
+      vault doesn't include it.
 - [ ] Ship audit events to your SIEM or log pipeline.
 - [ ] Consider network restrictions so only your services can reach `/api/v1/**`.
 
@@ -373,11 +404,13 @@ This project is a working reference implementation. Before you trust it with rea
 
 | Limitation | Impact | Planned fix |
 |---|---|---|
-| **Secret values and the admin password are sent as readable JSON.** The backend has no HTTPS yet. | Anyone watching the traffic can read a value while it is being added or updated, and can read the secrets the vault returns. So can any proxy or log that records request bodies. | 1. **HTTPS everywhere**: TLS on the backend and the UI, HSTS, and rejecting requests that didn't arrive over HTTPS.<br>2. **Encrypting values in the browser**: the UI encrypts the value with a one-off AES key, locks that key with the server's RSA public key, and binds it to the target secret. A single-use token stops replays. The backend rejects plain-text values. |
-| No rate limiting or lockout on login and the consumer API | Passwords and client secrets can be guessed by brute force | Add rate limiting and lockout |
+| No rate limiting or lockout on login and the consumer API | Passwords and client secrets can be guessed by brute force | Add rate limiting and lockout. Until then, use AWS WAF or nginx `limit_req` (see the deployment guide) |
+| Responses from the consumer API are protected by HTTPS only | Anyone who can read traffic after TLS ends (inside the VPC, on the proxy host) can read secrets sent to consumer apps | Use end-to-end TLS to the backend (`tls` profile) where that matters |
+| The master key can't be rotated yet | Changing `VAULT_MASTER_KEY` makes stored secrets unreadable | A re-encryption tool for master-key rotation |
 | On a fresh database, `/actuator/health` reports `UP` about a second before the admin user and demo data exist | The first login can fail with 401 during that second | Report "ready" only after setup has finished |
 
-Until HTTPS is in place, run the vault only on `localhost` or a trusted network.
+✅ **Fixed in this version:** secret values and the admin password used to travel as readable JSON. They
+are now protected by HTTPS **and** encrypted in the browser. Plain-text values are rejected.
 
 ---
 
@@ -386,22 +419,26 @@ Until HTTPS is in place, run the vault only on `localhost` or a trusted network.
 ```
 vault-manager/
 ├── docker-compose.yml               local PostgreSQL 17 (port 5434)
+├── scripts/generate-dev-cert.sh     self-signed localhost certificate for HTTPS in development
 ├── backend/                         Spring Boot 3.5 (Java 21)
 │   ├── pom.xml, mvnw
 │   ├── src/main/resources/db/migration/   Flyway SQL migrations
 │   └── src/main/java/com/example/vault/
 │       ├── config/       SecurityConfig (2 filter chains), VaultProperties, DataSeeder
-│       ├── crypto/       SecretCipher (AES-256-GCM)
+│       ├── crypto/       SecretCipher (AES-256-GCM at rest), TransportCryptoService + TransportContext (in-browser encryption)
 │       ├── domain/       VaultApplication, Secret, ClientCredential, AdminUser, AuditEvent, Environment
 │       ├── repository/   Spring Data JPA repositories
-│       ├── security/     ClientCredentialsAuthFilter, ClientPrincipal, JsonAuthEntryPoint
+│       ├── security/     ClientCredentialsAuthFilter, RequireHttpsFilter, ClientPrincipal, JsonAuthEntryPoint
 │       ├── service/      ApplicationService, SecretService, CredentialService, AdminAuthService, AuditService
 │       └── web/          AuthController, AdminController, ClientSecretsController, DTOs, error handling
 ├── frontend/                        React 19 + Vite + React Router
 │   └── src/
 │       ├── api.js, auth.jsx, App.jsx, styles.css
+│       ├── transportCrypto.js      encrypts passwords and secret values in the browser (Web Crypto)
 │       ├── components/   Layout, Modal, SecretInput (write-only input)
 │       └── pages/        Login, Applications, ApplicationDetail, AuditLog, Account
 └── docs/
-    └── consumer-integration.md      how consumer applications read their secrets
+    ├── consumer-integration.md      how consumer applications read their secrets
+    ├── encryption-and-https.md      encryption layers, HTTPS setup, deploying on AWS and your own server
+    └── screenshots/
 ```

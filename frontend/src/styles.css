@@ -104,3 +104,4 @@ dl.cred dd { margin: 0; }
 .table-wrap { overflow-x: auto; }
 td.details { word-break: break-word; min-width: 220px; }
 td.actor { white-space: nowrap; }
+.secure-note { margin: 0; font-size: .82rem; color: var(--ok); background: #ebfbee; border: 1px solid #b2f2bb; border-radius: 7px; padding: 6px 10px; }

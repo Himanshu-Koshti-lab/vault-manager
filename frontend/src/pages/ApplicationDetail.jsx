@@ -157,6 +157,7 @@ function SecretForm({ appId, env, secretKey, onClose, onSaved }) {
           <SecretInput value={value} onChange={setValue} autoFocus={!isNew} />
         </label>
         {!isNew && <p className="muted small">The current value is not shown. Saving replaces it and bumps the version.</p>}
+        <p className="secure-note">🔒 Encrypted in your browser before it is sent. Only the vault server can read it.</p>
         <div className="actions">
           <button type="button" className="btn ghost" onClick={onClose}>Cancel</button>
           <button className="btn primary" disabled={busy || !value}>{isNew ? 'Add secret' : 'Save new value'}</button>
