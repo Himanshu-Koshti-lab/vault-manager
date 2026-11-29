@@ -1,6 +1,8 @@
 package com.example.vault.web.dto;
 
+import jakarta.validation.Valid;
 import jakarta.validation.constraints.NotBlank;
+import jakarta.validation.constraints.NotNull;
 import jakarta.validation.constraints.Pattern;
 import jakarta.validation.constraints.Size;
 
@@ -15,11 +17,20 @@ public final class Dtos {
     public static final String KEY_PATTERN = "^[A-Za-z0-9._-]{1,128}$";
     public static final String APP_PATTERN = "^[a-z0-9][a-z0-9-]{1,62}$";
 
+    // ---- transport encryption (see TransportCryptoService / docs/encryption-and-https.md)
+    /** A value encrypted in the client. All fields base64. */
+    public record EncryptedPayload(@NotBlank @Size(max = 64) String keyId,
+                                   @NotBlank @Size(max = 1024) String encryptedKey,
+                                   @NotBlank @Size(max = 64) String iv,
+                                   @NotBlank @Size(max = 32768) String ciphertext) {}
+    public record TransportKeyResponse(String keyId, String algorithm, String publicKey, String nonce, Instant nonceExpiresAt) {}
+
     // ---- auth
-    public record LoginRequest(@NotBlank String username, @NotBlank String password) {}
+    /** password: encrypted {"password": "..."} */
+    public record LoginRequest(@NotBlank String username, @NotNull @Valid EncryptedPayload password) {}
     public record LoginResponse(String token, String username, Instant expiresAt) {}
-    public record ChangePasswordRequest(@NotBlank String currentPassword,
-                                        @NotBlank @Size(min = 8, max = 128) String newPassword) {}
+    /** passwords: encrypted {"currentPassword": "...", "newPassword": "..."} */
+    public record ChangePasswordRequest(@NotNull @Valid EncryptedPayload passwords) {}
 
     // ---- applications
     public record CreateApplicationRequest(
@@ -27,11 +38,14 @@ public final class Dtos {
             @Size(max = 500) String description) {}
     public record ApplicationView(Long id, String name, String description, Instant createdAt, Map<String, Long> secretCounts) {}
 
-    // ---- secrets (admin: write-only values)
+    // ---- secrets (admin: write-only values, always encrypted in the browser)
+    public static final int MAX_VALUE_LENGTH = 4000;
+    /** value: encrypted {"value": "..."} */
     public record CreateSecretRequest(
             @NotBlank @Pattern(regexp = KEY_PATTERN, message = "letters, digits, '.', '_' or '-' (max 128)") String key,
-            @NotBlank @Size(max = 4000) String value) {}
-    public record UpdateSecretRequest(@NotBlank @Size(max = 4000) String value) {}
+            @NotNull @Valid EncryptedPayload value) {}
+    /** value: encrypted {"value": "..."} */
+    public record UpdateSecretRequest(@NotNull @Valid EncryptedPayload value) {}
     public record SecretMetadata(String key, int version, Instant createdAt, Instant updatedAt, String updatedBy) {}
 
     // ---- client credentials

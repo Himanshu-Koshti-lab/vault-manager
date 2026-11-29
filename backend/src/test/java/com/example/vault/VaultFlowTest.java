@@ -1,5 +1,7 @@
 package com.example.vault;
 
+import com.example.vault.crypto.TransportContext;
+import com.example.vault.domain.Environment;
 import com.example.vault.repository.SecretRepository;
 import com.fasterxml.jackson.databind.JsonNode;
 import com.fasterxml.jackson.databind.ObjectMapper;
@@ -10,6 +12,8 @@ import org.springframework.boot.test.context.SpringBootTest;
 import org.springframework.http.MediaType;
 import org.springframework.context.annotation.Import;
 import org.springframework.test.web.servlet.MockMvc;
+
+import java.util.Map;
 
 import static org.assertj.core.api.Assertions.assertThat;
 import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.*;
@@ -25,15 +29,20 @@ class VaultFlowTest {
 
     private String login() throws Exception {
         String body = mvc.perform(post("/api/auth/login").contentType(MediaType.APPLICATION_JSON)
-                        .content("{\"username\":\"admin\",\"password\":\"Admin@123\"}"))
+                        .content(loginBody("admin", "Admin@123")))
                 .andExpect(status().isOk()).andReturn().getResponse().getContentAsString();
         return "Bearer " + mapper.readTree(body).get("token").asText();
+    }
+
+    private String loginBody(String username, String password) throws Exception {
+        var payload = new TransportTestClient(mvc, mapper).seal(TransportContext.login(username), Map.of("password", password));
+        return mapper.writeValueAsString(Map.of("username", username, "password", payload));
     }
 
     @Test
     void wrongAdminPasswordIsRejected() throws Exception {
         mvc.perform(post("/api/auth/login").contentType(MediaType.APPLICATION_JSON)
-                        .content("{\"username\":\"admin\",\"password\":\"nope\"}"))
+                        .content(loginBody("admin", "nope")))
                 .andExpect(status().isUnauthorized());
         mvc.perform(get("/api/admin/applications")).andExpect(status().isUnauthorized());
     }
@@ -45,9 +54,11 @@ class VaultFlowTest {
                 .andExpect(status().isOk()).andReturn().getResponse().getContentAsString();
         long appId = mapper.readTree(list).get(0).get("id").asLong();
 
+        var payload = new TransportTestClient(mvc, mapper)
+                .seal(TransportContext.secretUpdate(appId, Environment.DEV, "DB_PASSWORD"), Map.of("value", "rotated-value"));
         mvc.perform(put("/api/admin/applications/" + appId + "/envs/dev/secrets/DB_PASSWORD")
                         .header("Authorization", token).contentType(MediaType.APPLICATION_JSON)
-                        .content("{\"value\":\"rotated-value\"}"))
+                        .content(mapper.writeValueAsString(Map.of("value", payload))))
                 .andExpect(status().isOk())
                 .andExpect(jsonPath("$.version").value(2))
                 .andExpect(jsonPath("$.value").doesNotExist());

@@ -17,3 +17,10 @@ backend/data/
 .vscode/
 *.iml
 .DS_Store
+
+# TLS certificates and private keys (never commit these)
+certs/
+*.pem
+*.key
+*.p12
+*.jks

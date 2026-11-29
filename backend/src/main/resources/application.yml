@@ -1,5 +1,11 @@
 server:
   port: ${PORT:8080}
+  # Bind address. On a single machine behind nginx use 127.0.0.1 so the app is not reachable directly.
+  address: ${VAULT_BIND_ADDRESS:0.0.0.0}
+  # Honour X-Forwarded-Proto/For from a reverse proxy or load balancer (AWS ALB, nginx).
+  # Tomcat only trusts these headers from private-network addresses (10/8, 172.16/12, 192.168/16, 100.64/10, 127/8, ...);
+  # change server.tomcat.remoteip.internal-proxies if your proxy lives elsewhere.
+  forward-headers-strategy: ${VAULT_FORWARD_HEADERS:native}
 
 spring:
   application:
@@ -41,4 +47,11 @@ vault:
     password: ${VAULT_ADMIN_PASSWORD:Admin@123}
   # Seed a demo application (order-service) with dummy secrets + client credentials.
   seed-demo-data: ${VAULT_SEED_DEMO:true}
-  cors-allowed-origins: ${VAULT_CORS_ORIGINS:http://localhost:5173}
+  cors-allowed-origins: ${VAULT_CORS_ORIGINS:http://localhost:5173,https://localhost:5173}
+  security:
+    # true in every real deployment: plain-HTTP requests are refused with 403 (health check excepted).
+    require-https: ${VAULT_REQUIRE_HTTPS:false}
+  transport:
+    # In-browser encryption of passwords/secret values (see docs/encryption-and-https.md)
+    key-rotation-hours: ${VAULT_TRANSPORT_KEY_ROTATION_HOURS:168}
+    nonce-ttl-seconds: ${VAULT_TRANSPORT_NONCE_TTL_SECONDS:300}

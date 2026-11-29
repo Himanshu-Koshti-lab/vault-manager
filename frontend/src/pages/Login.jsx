@@ -1,13 +1,23 @@
 import { useState } from 'react'
 import { Navigate, useNavigate } from 'react-router-dom'
 import { useAuth } from '../auth'
+import { assertSecureContext } from '../transportCrypto'
+
+function insecureContextMessage() {
+  try {
+    assertSecureContext()
+    return ''
+  } catch (e) {
+    return e.message
+  }
+}
 
 export default function Login() {
   const { user, login } = useAuth()
   const navigate = useNavigate()
   const [username, setUsername] = useState('')
   const [password, setPassword] = useState('')
-  const [error, setError] = useState('')
+  const [error, setError] = useState(insecureContextMessage)
   const [busy, setBusy] = useState(false)
 
   if (user) return <Navigate to="/" replace />
@@ -41,6 +51,7 @@ export default function Login() {
         </label>
         <button className="btn primary block" disabled={busy}>{busy ? 'Signing in…' : 'Sign in'}</button>
         <p className="hint">Demo login: <code>admin</code> / <code>Admin@123</code></p>
+        <p className="hint">🔒 Your password is encrypted in the browser before it is sent.</p>
       </form>
     </div>
   )

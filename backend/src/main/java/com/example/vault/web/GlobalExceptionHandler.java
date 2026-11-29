@@ -19,7 +19,7 @@ public class GlobalExceptionHandler {
 
     @ExceptionHandler(ApiException.class)
     public ResponseEntity<ApiError> handle(ApiException e) {
-        return ResponseEntity.status(e.getStatus()).body(ApiError.of(e.getStatus(), e.getMessage()));
+        return ResponseEntity.status(e.getStatus()).body(ApiError.of(e.getStatus(), e.getCode(), e.getMessage()));
     }
 
     @ExceptionHandler(MethodArgumentNotValidException.class)
@@ -32,7 +32,9 @@ public class GlobalExceptionHandler {
 
     @ExceptionHandler(HttpMessageNotReadableException.class)
     public ResponseEntity<ApiError> handle(HttpMessageNotReadableException e) {
-        return ResponseEntity.badRequest().body(ApiError.of(HttpStatus.BAD_REQUEST, "Malformed request body"));
+        return ResponseEntity.badRequest().body(ApiError.of(HttpStatus.BAD_REQUEST, "MALFORMED_REQUEST",
+                "Malformed request body. Passwords and secret values must be sent as encrypted payloads, "
+                        + "not plain text (see docs/encryption-and-https.md)"));
     }
 
     @ExceptionHandler(NoResourceFoundException.class)
