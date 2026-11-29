@@ -109,6 +109,24 @@ the admin UI never gets a secret value.
 * Node.js **18+** and npm
 * Docker with Docker Compose, for PostgreSQL and for the tests
 
+### One command: `scripts/vault.sh`
+
+The script starts PostgreSQL, builds the backend only if sources have changed, and starts the
+backend and admin UI in the background. It waits until each service is healthy.
+
+```bash
+scripts/vault.sh start            # HTTP:  UI http://localhost:5173,  backend http://localhost:8080
+scripts/vault.sh start --https    # HTTPS: UI https://localhost:5173, backend https://localhost:8443
+                                  #        (generates a self-signed dev certificate if missing)
+scripts/vault.sh status
+scripts/vault.sh logs backend     # or: logs frontend
+scripts/vault.sh restart [--https]
+scripts/vault.sh stop             # stops UI, backend and PostgreSQL; data is kept
+```
+
+PIDs and logs are kept in `.run/`, which is git-ignored. To run each piece by hand instead,
+follow the steps below.
+
 ### 1. Start PostgreSQL
 
 ```bash
@@ -420,6 +438,7 @@ are now protected by HTTPS **and** encrypted in the browser. Plain-text values a
 vault-manager/
 ├── docker-compose.yml               local PostgreSQL 17 (port 5434)
 ├── scripts/generate-dev-cert.sh     self-signed localhost certificate for HTTPS in development
+├── scripts/vault.sh                 start / stop / status / logs for the whole local stack
 ├── backend/                         Spring Boot 3.5 (Java 21)
 │   ├── pom.xml, mvnw
 │   ├── src/main/resources/db/migration/   Flyway SQL migrations
