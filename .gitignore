@@ -24,3 +24,6 @@ certs/
 *.key
 *.p12
 *.jks
+
+# local runtime files from scripts/vault.sh (PIDs, logs)
+.run/
