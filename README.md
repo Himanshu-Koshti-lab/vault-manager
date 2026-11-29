@@ -183,7 +183,10 @@ typing at that moment, so you can check for typos.
 
 ## Using the vault from another application
 
-A service needs three values, usually supplied as environment variables:
+**Full guide: [docs/consumer-integration.md](docs/consumer-integration.md).** It covers Spring Boot,
+plain Java, Node.js, Python, Docker and Kubernetes, plus rotation and troubleshooting.
+
+A consumer service needs three values, usually supplied as environment variables:
 
 ```bash
 VAULT_URL=http://localhost:8080          # host URL of the vault
@@ -191,138 +194,18 @@ VAULT_CLIENT_ID=order-service-prod       # identifies the app and environment
 VAULT_CLIENT_SECRET=dummy-prod-client-secret
 ```
 
-The environment is set by the credential, so the same code runs everywhere: deploy with the dev
-credential in dev and the prod credential in prod.
-
-### Authentication
-
-Send **either** of these on every request to `/api/v1/**`:
-
-```
-X-Vault-Client-Id: <client id>
-X-Vault-Client-Secret: <client secret>
-```
-or
-```
-Authorization: Basic base64(<client id>:<client secret>)
-```
-
-### Get only the secrets you need
+The environment is set by the credential, so the same build runs everywhere: deploy with the dev
+credential in dev and the prod credential in prod. Get only the secrets you need:
 
 ```bash
-# All secrets of this app and environment
-GET  /api/v1/secrets
-
-# Only some keys (query string)
-GET  /api/v1/secrets?keys=DB_URL,DB_PASSWORD
-
-# Only some keys (JSON body; use this for long lists)
-POST /api/v1/secrets/fetch     {"keys": ["DB_URL", "DB_PASSWORD"]}
-
-# One key
-GET  /api/v1/secrets/DB_PASSWORD
-→ {"application":"order-service","environment":"dev","key":"DB_PASSWORD","value":"…","version":3}
+curl -s "$VAULT_URL/api/v1/secrets?keys=DB_URL,DB_PASSWORD" \
+  -H "X-Vault-Client-Id: $VAULT_CLIENT_ID" \
+  -H "X-Vault-Client-Secret: $VAULT_CLIENT_SECRET"
 ```
 
-Requested keys that don't exist are listed in `missing`, so your application can fail fast.
-
-### Java / Spring Boot (recommended pattern)
-
-A full example that builds and runs is in [`examples/spring-boot-client`](examples/spring-boot-client).
-It uses an `EnvironmentPostProcessor` to load secrets **before** the Spring context starts, so you can use
-them as ordinary placeholders:
-
-```yaml
-# application.yml of the consuming service
-vault:
-  url: ${VAULT_URL}
-  client-id: ${VAULT_CLIENT_ID}
-  client-secret: ${VAULT_CLIENT_SECRET}
-  keys: DB_URL,DB_USERNAME,DB_PASSWORD      # leave out to load everything
-
-spring:
-  datasource:
-    url: ${DB_URL}              # ← resolved from the vault
-    username: ${DB_USERNAME}
-    password: ${DB_PASSWORD}
-```
-
-```java
-// Register it in src/main/resources/META-INF/spring.factories:
-// org.springframework.boot.env.EnvironmentPostProcessor=com.example.orders.vault.VaultEnvironmentPostProcessor
-public class VaultEnvironmentPostProcessor implements EnvironmentPostProcessor, Ordered {
-    public void postProcessEnvironment(ConfigurableEnvironment env, SpringApplication app) {
-        HttpRequest req = HttpRequest.newBuilder(URI.create(env.getRequiredProperty("vault.url")
-                        + "/api/v1/secrets?keys=" + env.getProperty("vault.keys", "")))
-                .header("X-Vault-Client-Id", env.getRequiredProperty("vault.client-id"))
-                .header("X-Vault-Client-Secret", env.getRequiredProperty("vault.client-secret"))
-                .build();
-        // … send it, read the "secrets" map, then:
-        env.getPropertySources().addFirst(new MapPropertySource("vault-manager", secrets));
-    }
-}
-```
-
-Run it:
-
-```bash
-cd examples/spring-boot-client
-VAULT_CLIENT_ID=order-service-prod VAULT_CLIENT_SECRET=dummy-prod-client-secret ./mvnw spring-boot:run
-# DB url      = jdbc:postgresql://prod-db.example.internal:5432/orders
-# DB username = orders_prod
-# DB password = ********************** (22 chars, loaded from vault)
-```
-
-### Plain Java (no dependencies)
-
-[`examples/VaultClientExample.java`](examples/VaultClientExample.java):
-
-```bash
-VAULT_CLIENT_ID=order-service-dev VAULT_CLIENT_SECRET=dummy-dev-client-secret java examples/VaultClientExample.java
-```
-
-### Node.js
-
-[`examples/vault-client.mjs`](examples/vault-client.mjs):
-
-```js
-const res = await fetch(`${process.env.VAULT_URL}/api/v1/secrets/fetch`, {
-  method: 'POST',
-  headers: {
-    'Content-Type': 'application/json',
-    'X-Vault-Client-Id': process.env.VAULT_CLIENT_ID,
-    'X-Vault-Client-Secret': process.env.VAULT_CLIENT_SECRET,
-  },
-  body: JSON.stringify({ keys: ['DB_URL', 'PAYMENT_API_KEY'] }),
-})
-const { secrets } = await res.json()
-```
-
-### Python
-
-[`examples/vault_client.py`](examples/vault_client.py) uses only the standard library and HTTP Basic auth:
-
-```bash
-VAULT_CLIENT_ID=order-service-prod VAULT_CLIENT_SECRET=dummy-prod-client-secret python3 examples/vault_client.py
-```
-
-### Shell / Docker entrypoint
-
-```bash
-export $(curl -sf "$VAULT_URL/api/v1/secrets" \
-  -H "X-Vault-Client-Id: $VAULT_CLIENT_ID" -H "X-Vault-Client-Secret: $VAULT_CLIENT_SECRET" \
-  | jq -r '.secrets | to_entries[] | "\(.key)=\(.value)"')
-exec java -jar app.jar
-```
-
-### Good practice for consuming services
-
-* Get secrets **once at startup** and keep them in memory. Checking the client secret uses BCrypt, which
-  is deliberately slow (about 100–250 ms), so don't call the vault on every request.
-* **Fail fast.** If the vault can't be reached or `missing` isn't empty, don't start.
-* Never log secret values. Never commit `VAULT_CLIENT_SECRET`; put it in your platform's secret
-  mechanism (a Kubernetes Secret, CI variables, and so on).
-* To rotate a client secret: generate a new credential, deploy the service with it, then revoke the old one.
+For Spring Boot, the guide gives a ready-to-copy `EnvironmentPostProcessor`. It loads the secrets
+before the application starts, so plain `${DB_PASSWORD}` placeholders in `application.yml` resolve
+from the vault.
 
 ---
 
@@ -486,9 +369,6 @@ vault-manager/
 │       ├── api.js, auth.jsx, App.jsx, styles.css
 │       ├── components/   Layout, Modal, SecretInput (write-only input)
 │       └── pages/        Login, Applications, ApplicationDetail, AuditLog, Account
-└── examples/
-    ├── spring-boot-client/          loads vault secrets into ${…} placeholders at startup
-    ├── VaultClientExample.java      plain JDK HttpClient
-    ├── vault-client.mjs             Node 18+
-    └── vault_client.py              Python 3 standard library
+└── docs/
+    └── consumer-integration.md      how consumer applications read their secrets
 ```
