@@ -249,6 +249,13 @@ typing at that moment, so you can check for typos.
 **Full guide: [docs/consumer-integration.md](docs/consumer-integration.md).** It covers Spring Boot,
 plain Java, Node.js, Python, Docker and Kubernetes, plus rotation and troubleshooting.
 
+To run a Spring Boot or Node.js app on the vault together with [PGaas](https://github.com/Himanshu-Koshti-lab/PGaas),
+[RPaaS](https://github.com/Himanshu-Koshti-lab/RPaaS) and
+[monitoring-infrastructure](https://github.com/Himanshu-Koshti-lab/monitoring-infrastructure), see
+**[platform-docs](https://github.com/Himanshu-Koshti-lab/platform-docs)**. Its [vault guide](https://github.com/Himanshu-Koshti-lab/platform-docs/blob/main/docs/vault/README.md) has ready-to-copy
+code for Spring Boot 3.x and 4.x and Node, and runs the vault on ports 8085 and 5175 so it doesn't
+clash with RPaaS.
+
 A consumer service needs three values, usually supplied as environment variables:
 
 ```bash
