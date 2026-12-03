@@ -22,10 +22,20 @@ export default function Account() {
   }
 
   return (
-    <>
-      <div className="page-head"><h2>Account</h2></div>
-      <section className="card narrow">
-        <h3>Change password for {user}</h3>
+    <div className="bento">
+      <section className="tile slate hero span-8">
+        <div>
+          <h2>Account</h2>
+          <p className="muted">Signed in as <b>{user}</b>. Change your administrator password here.</p>
+        </div>
+      </section>
+      <div className="tile stat accent span-4">
+        <span className="label">Signed in as</span>
+        <span className="value">{user}</span>
+        <span className="hint-line muted">administrator</span>
+      </div>
+      <section className="card span-7">
+        <h3>Change password</h3>
         {msg && <div className={`alert ${msg.type}`}>{msg.text}</div>}
         <form className="form" onSubmit={submit}>
           <label>Current password
@@ -40,6 +50,14 @@ export default function Account() {
           <div className="actions"><button className="btn primary">Change password</button></div>
         </form>
       </section>
-    </>
+      <section className="tile oat span-5">
+        <h3>How your password is protected</h3>
+        <ul className="tips">
+          <li>It is encrypted in your browser before it is sent.</li>
+          <li>The server stores only a BCrypt hash, never the password itself.</li>
+          <li>Every sign-in and failed attempt is written to the audit log.</li>
+        </ul>
+      </section>
+    </div>
   )
 }
