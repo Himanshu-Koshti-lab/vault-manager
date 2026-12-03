@@ -63,4 +63,8 @@ public final class Dtos {
     // ---- audit
     public record AuditView(Long id, Instant timestamp, String actor, String actorType, String action,
                             String application, String environment, String details) {}
+
+    /** One page of audit events, newest first, plus the action names available for filtering. */
+    public record AuditPage(List<AuditView> items, int page, int size, long totalItems, int totalPages,
+                            List<String> actions) {}
 }

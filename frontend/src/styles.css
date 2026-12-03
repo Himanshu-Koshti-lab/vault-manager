@@ -291,3 +291,44 @@ td.actor { white-space: nowrap; }
 @media (prefers-reduced-motion: reduce) {
   * { transition: none !important; animation: none !important; }
 }
+
+/* ------------------------------------------------------------------ audit log */
+select {
+  font: inherit; font-size: .88rem; font-weight: 600; color: var(--ink); cursor: pointer;
+  padding: 11px 36px 11px 16px; border: 0; border-radius: var(--r-md); appearance: none;
+  background: var(--canvas) url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='12' height='8'%3E%3Cpath d='M1 1l5 5 5-5' fill='none' stroke='%230a0a0a' stroke-width='2' stroke-linecap='round'/%3E%3C/svg%3E") no-repeat right 14px center;
+  box-shadow: var(--clay-sm);
+}
+.audit-filters { display: flex; flex-wrap: wrap; gap: 12px; align-items: center; padding: 18px 20px; }
+.audit-filters .grow { flex: 1 1 260px; width: auto; }
+.segmented { display: inline-flex; gap: 4px; padding: 5px; border-radius: var(--pill); background: var(--surface-card); box-shadow: var(--clay-pressed); }
+.segmented button {
+  border: 0; background: transparent; cursor: pointer; font: inherit; font-size: .84rem; font-weight: 700;
+  color: var(--muted); padding: 7px 14px; border-radius: var(--pill); text-transform: capitalize;
+  transition: background .15s, color .15s, box-shadow .15s;
+}
+.segmented button:hover { color: var(--ink); }
+.segmented button.active { background: var(--canvas); color: var(--ink); box-shadow: var(--clay-sm); }
+
+.audit-days { transition: opacity .15s; }
+.audit-days.is-loading { opacity: .55; }
+.audit-day { padding-top: 20px; }
+.day-head { display: flex; align-items: center; gap: 10px; margin-bottom: 4px; }
+.day-head h3 { margin: 0; font-size: 1.05rem; }
+.audit-day td.time { font-variant-numeric: tabular-nums; color: var(--ink); font-weight: 600; }
+code.action.bad { background: #ffe3e0; color: #8f1d12; }
+code.action.warn { background: #fdecc0; color: #6b4a00; }
+
+.pager {
+  display: flex; align-items: center; justify-content: space-between; gap: 14px; flex-wrap: wrap;
+  padding: 14px 20px; border-radius: var(--pill); background: var(--surface-soft); box-shadow: var(--clay);
+}
+.pager .pages { display: flex; gap: 6px; align-items: center; flex-wrap: wrap; }
+.pager .btn.small { min-width: 38px; }
+.pager .btn.current { background: var(--primary); color: #fff; box-shadow: var(--clay-ink); }
+.pager .gap { color: var(--muted); padding: 0 4px; }
+.page-size { flex-direction: row; align-items: center; gap: 8px; font-size: .84rem; color: var(--muted); }
+.page-size select { padding-top: 8px; padding-bottom: 8px; }
+@media (max-width: 768px) {
+  .pager { border-radius: var(--r-lg); justify-content: center; }
+}

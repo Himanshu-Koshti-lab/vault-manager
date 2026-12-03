@@ -115,4 +115,57 @@ class VaultFlowTest {
 
         mvc.perform(get("/api/v1/secrets").header("Authorization", token)).andExpect(status().isUnauthorized());
     }
+
+    @Test
+    void auditLogIsPagedAndFiltered() throws Exception {
+        String token = login();
+        login();
+        mvc.perform(get("/api/v1/secrets/DB_URL")
+                        .header("X-Vault-Client-Id", "order-service-qa")
+                        .header("X-Vault-Client-Secret", "dummy-qa-client-secret"))
+                .andExpect(status().isOk());
+
+        String first = mvc.perform(get("/api/admin/audit/page?page=0&size=2").header("Authorization", token))
+                .andExpect(status().isOk())
+                .andExpect(jsonPath("$.items.length()").value(2))
+                .andExpect(jsonPath("$.size").value(2))
+                .andExpect(jsonPath("$.actions").isArray())
+                .andReturn().getResponse().getContentAsString();
+        JsonNode page0 = mapper.readTree(first);
+        assertThat(page0.get("totalItems").asLong()).isGreaterThanOrEqualTo(3);
+        assertThat(page0.get("totalPages").asInt()).isGreaterThanOrEqualTo(2);
+        // newest first
+        assertThat(page0.get("items").get(0).get("timestamp").asText())
+                .isGreaterThanOrEqualTo(page0.get("items").get(1).get("timestamp").asText());
+
+        // the second page continues where the first ended
+        JsonNode page1 = mapper.readTree(mvc.perform(get("/api/admin/audit/page?page=1&size=2").header("Authorization", token))
+                .andExpect(status().isOk()).andReturn().getResponse().getContentAsString());
+        assertThat(page1.get("items").get(0).get("id").asLong())
+                .isNotIn(page0.get("items").get(0).get("id").asLong(), page0.get("items").get(1).get("id").asLong());
+
+        // filters
+        JsonNode clientQa = mapper.readTree(mvc.perform(get("/api/admin/audit/page?actorType=client&env=qa&size=100")
+                        .header("Authorization", token))
+                .andExpect(status().isOk()).andReturn().getResponse().getContentAsString());
+        assertThat(clientQa.get("items")).isNotEmpty().allSatisfy(e -> {
+            assertThat(e.get("actorType").asText()).isEqualTo("CLIENT");
+            assertThat(e.get("environment").asText()).isEqualTo("qa");
+        });
+        JsonNode search = mapper.readTree(mvc.perform(get("/api/admin/audit/page?q=ORDER-SERVICE-QA")
+                        .header("Authorization", token))
+                .andExpect(status().isOk()).andReturn().getResponse().getContentAsString());
+        assertThat(search.get("items")).isNotEmpty()
+                .allSatisfy(e -> assertThat(e.toString().toLowerCase()).contains("order-service-qa"));
+        mvc.perform(get("/api/admin/audit/page?action=LOGIN").header("Authorization", token))
+                .andExpect(status().isOk())
+                .andExpect(jsonPath("$.items[0].action").value("LOGIN"));
+
+        // the page size is capped, and bad input is rejected
+        mvc.perform(get("/api/admin/audit/page?size=5000").header("Authorization", token))
+                .andExpect(status().isOk()).andExpect(jsonPath("$.size").value(100));
+        mvc.perform(get("/api/admin/audit/page?env=staging").header("Authorization", token))
+                .andExpect(status().isBadRequest());
+        mvc.perform(get("/api/admin/audit/page")).andExpect(status().isUnauthorized());
+    }
 }

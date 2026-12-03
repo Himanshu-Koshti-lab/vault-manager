@@ -87,6 +87,10 @@ export const api = {
   revokeCredential: (id, clientId) => request('DELETE', `${app(id)}/credentials/${encodeURIComponent(clientId)}`),
 
   audit: (limit = 200) => request('GET', `/api/admin/audit?limit=${limit}`),
+  auditPage: (filters) => {
+    const qs = new URLSearchParams(Object.entries(filters).filter(([, v]) => v !== '' && v != null))
+    return request('GET', `/api/admin/audit/page?${qs}`)
+  },
 }
 
 export const fmt = (ts) => (ts ? new Date(ts).toLocaleString() : '—')
