@@ -38,6 +38,7 @@ export default function Login() {
 
   return (
     <div className="login-page">
+      <span className="blob b1" /><span className="blob b2" /><span className="blob b3" /><span className="blob b4" />
       <form className="card login-card" onSubmit={submit}>
         <div className="login-logo">🔐</div>
         <h1>Vault Manager</h1>
