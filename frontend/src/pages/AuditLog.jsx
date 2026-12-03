@@ -1,7 +1,7 @@
 import { useEffect, useMemo, useState } from 'react'
 import { useSearchParams } from 'react-router-dom'
 import { api } from '../api'
-import { ENVS } from './Applications'
+import { ENVS, Stat } from './Applications'
 
 const PAGE_SIZES = [10, 25, 50, 100]
 const DEFAULT_SIZE = 25
@@ -61,23 +61,36 @@ export default function AuditLog() {
     return () => { live = false }
   }, [page, size, q, actorType, env, action, reload]) // eslint-disable-line react-hooks/exhaustive-deps
 
+  // headline numbers for the stat tiles (unfiltered); size=1 keeps each call tiny
+  const [stats, setStats] = useState(null)
+  useEffect(() => {
+    Promise.all(['', 'admin', 'client'].map((actorType) => api.auditPage({ size: 1, actorType })))
+      .then(([all, admin, client]) => setStats({ all: all.totalItems, admin: admin.totalItems, client: client.totalItems }))
+      .catch(() => setStats(null))
+  }, [reload])
+
   const groups = useMemo(() => groupByDay(data?.items ?? []), [data])
   const filtered = Boolean(q || actorType || env || action)
   const clear = () => { setSearch(''); update({ q: '', actorType: '', env: '', action: '' }) }
 
   return (
-    <>
-      <div className="page-head">
+    <div className="bento">
+      <section className="tile slate hero span-6">
         <div>
           <h2>Audit log</h2>
           <p className="muted">Every admin change and every client read is recorded. Secret values are never logged.</p>
         </div>
-        <button className="btn" onClick={() => setReload((n) => n + 1)} disabled={loading}>
-          {loading ? 'Loading…' : 'Refresh'}
-        </button>
-      </div>
+        <div className="row">
+          <button className="btn" onClick={() => setReload((n) => n + 1)} disabled={loading}>
+            {loading ? 'Loading…' : 'Refresh'}
+          </button>
+        </div>
+      </section>
+      <Stat className="span-2 accent" label="Events" value={stats?.all ?? '—'} hint="recorded in total" />
+      <Stat className="span-2" label="Admin" value={stats?.admin ?? '—'} hint="changes and sign-ins" />
+      <Stat className="span-2 oat" label="Client" value={stats?.client ?? '—'} hint="secret reads" />
 
-      <section className="card audit-filters">
+      <section className="card audit-filters span-12">
         <input className="search grow" type="search" placeholder="Search actor, action, application or details…"
           value={search} onChange={(e) => setSearch(e.target.value)} aria-label="Search audit log" />
         <Segmented label="Actor" value={actorType} onChange={(v) => update({ actorType: v })}
@@ -91,14 +104,14 @@ export default function AuditLog() {
         {filtered && <button className="btn ghost small" onClick={clear}>Clear filters</button>}
       </section>
 
-      {error && <div className="alert error">{error}</div>}
+      {error && <div className="alert error span-12">{error}</div>}
 
       {data && data.totalItems === 0 ? (
-        <div className="card empty">{filtered ? 'No events match these filters.' : 'No audit events yet.'}</div>
+        <div className="card empty span-12">{filtered ? 'No events match these filters.' : 'No audit events yet.'}</div>
       ) : (
         <div className={`audit-days ${loading ? 'is-loading' : ''}`}>
           {groups.map((g) => (
-            <section className="card audit-day table-wrap" key={g.key}>
+            <section className="card audit-day table-wrap span-12" key={g.key}>
               <div className="day-head">
                 <h3>{g.label}</h3>
                 <span className="pill">{g.items.length} {g.items.length === 1 ? 'event' : 'events'}</span>
@@ -129,7 +142,7 @@ export default function AuditLog() {
         <Pager page={page} size={size} total={data.totalItems} totalPages={data.totalPages}
           onPage={(p) => update({ page: p })} onSize={(s) => update({ size: s })} />
       )}
-    </>
+    </div>
   )
 }
 
@@ -148,7 +161,7 @@ function Pager({ page, size, total, totalPages, onPage, onSize }) {
   const from = (page - 1) * size + 1
   const to = Math.min(page * size, total)
   return (
-    <nav className="pager" aria-label="Audit log pages">
+    <nav className="pager span-12" aria-label="Audit log pages">
       <span className="muted small">Showing <b>{from}–{to}</b> of <b>{total}</b></span>
       <div className="pages">
         <button className="btn small" disabled={page <= 1} onClick={() => onPage(page - 1)} aria-label="Previous page">←</button>

@@ -32,29 +32,34 @@ export default function ApplicationDetail() {
   if (!app) return error ? <div className="alert error">{error}</div> : <p className="muted">Loading…</p>
 
   return (
-    <>
-      <Link to="/" className="back">← Applications</Link>
-      <div className="page-head">
-        <div>
-          <h2>{app.name}</h2>
-          <p className="muted">{app.description}</p>
+    <div className="bento">
+      <section className="tile slate hero span-8">
+        <Link to="/" className="back">← Applications</Link>
+        <div className="page-head">
+          <div>
+            <h2>{app.name}</h2>
+            <p className="muted">{app.description || 'No description'}</p>
+          </div>
+          <button className="btn danger" onClick={deleteApp}>Delete application</button>
         </div>
-        <button className="btn danger" onClick={deleteApp}>Delete application</button>
-      </div>
-      {error && <div className="alert error">{error}</div>}
-
-      <div className="tabs">
-        {ENVS.map((e) => (
-          <button key={e} className={`tab env-${e} ${e === env ? 'active' : ''}`} onClick={() => setParams({ env: e })}>
-            {e.toUpperCase()} <span className="count">{app.secretCounts?.[e] ?? 0}</span>
-          </button>
-        ))}
-      </div>
+      </section>
+      <section className="tile span-4">
+        <div className="section-head"><h3>Environment</h3><span className="muted small">secrets per env</span></div>
+        <div className="tabs">
+          {ENVS.map((e) => (
+            <button key={e} className={`tab env-${e} ${e === env ? 'active' : ''}`} onClick={() => setParams({ env: e })}
+              aria-pressed={e === env}>
+              {e.toUpperCase()} <span className="count">{app.secretCounts?.[e] ?? 0}</span>
+            </button>
+          ))}
+        </div>
+      </section>
+      {error && <div className="alert error span-12">{error}</div>}
 
       <SecretsPanel appId={appId} env={env} onChanged={loadApp} />
       <CredentialsPanel appId={appId} env={env} />
       <IntegrationHint env={env} />
-    </>
+    </div>
   )
 }
 
@@ -83,7 +88,7 @@ function SecretsPanel({ appId, env, onChanged }) {
   const shown = secrets.filter((s) => s.key.toLowerCase().includes(filter.toLowerCase()))
 
   return (
-    <section className="card">
+    <section className="card span-12 table-wrap">
       <div className="section-head">
         <div>
           <h3>Secrets <span className={`pill env-${env}`}>{env}</span></h3>
@@ -194,7 +199,7 @@ function CredentialsPanel({ appId, env }) {
   }
 
   return (
-    <section className="card">
+    <section className="card span-8 table-wrap">
       <div className="section-head">
         <div>
           <h3>Client credentials <span className={`pill env-${env}`}>{env}</span></h3>
@@ -256,7 +261,7 @@ function NewCredential({ cred, onClose }) {
 
 function IntegrationHint({ env }) {
   return (
-    <section className="card">
+    <section className="card span-4">
       <h3>Use from a backend</h3>
       <p className="muted">Call the vault with the client id and secret generated above. For Spring Boot, Java, Node.js, Python, Docker and Kubernetes, see <code>docs/consumer-integration.md</code> in the repository.</p>
       <pre>{`curl -s ${VAULT_URL}/api/v1/secrets?keys=DB_URL,DB_PASSWORD \\
