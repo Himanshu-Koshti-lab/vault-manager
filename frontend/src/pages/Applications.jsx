@@ -29,6 +29,7 @@ export default function Applications() {
         <div className="grid">
           {apps.map((a) => (
             <Link to={`/apps/${a.id}`} key={a.id} className="card app-card">
+              <span className="app-icon" aria-hidden="true">{a.name[0]}</span>
               <h3>{a.name}</h3>
               <p className="muted">{a.description || 'No description'}</p>
               <div className="env-counts">
