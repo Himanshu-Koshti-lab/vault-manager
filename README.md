@@ -24,9 +24,9 @@ A small secrets vault: it stores **key/value secrets per application and environ
 
 | | |
 |---|---|
-| **Admin login**<br>![Admin login](docs/screenshots/01-login.png) | **Applications**, with secret counts per environment<br>![Applications](docs/screenshots/02-applications.png) |
+| **Admin login**<br>![Admin login](docs/screenshots/01-login.png) | **Applications**, with totals and secret counts per environment<br>![Applications](docs/screenshots/02-applications.png) |
 | **Secrets for one environment.** Values are always masked<br>![Secrets](docs/screenshots/03-secrets-dev.png) | **Updating a secret** is write-only: the current value is never loaded<br>![Update secret](docs/screenshots/04-update-secret.png) |
-| **New client credential**, with the secret shown once<br>![Credential created](docs/screenshots/05-credential-created.png) | **Audit log** of admin changes and client reads<br>![Audit log](docs/screenshots/06-audit-log.png) |
+| **New client credential**, with the secret shown once<br>![Credential created](docs/screenshots/05-credential-created.png) | **Audit log**, grouped by day, filterable and paginated<br>![Audit log](docs/screenshots/06-audit-log.png) |
 
 > The credential in the screenshot was revoked straight after it was taken, so the secret shown doesn't work.
 
@@ -146,7 +146,7 @@ To use an existing PostgreSQL server instead, set `VAULT_DB_URL`, `VAULT_DB_USER
 ```bash
 cd backend
 ./mvnw spring-boot:run
-# or: ./mvnw package && java -jar target/vault-manager-1.3.0.jar
+# or: ./mvnw package && java -jar target/vault-manager-1.4.0.jar
 ```
 
 The backend starts on **http://localhost:8080**. On startup, Flyway creates or upgrades the database
@@ -224,10 +224,16 @@ credential scoping per environment, newly generated credentials, and rejection o
 | Screen | What you can do |
 |---|---|
 | **Login** | Admin login with username and password (BCrypt-verified, JWT session valid for 60 minutes) |
-| **Applications** | List applications with secret counts per environment, and create new ones |
+| **Applications** | Totals (applications, secrets, prod secrets), each application with secret counts per environment, and create new ones |
 | **Application → DEV / QA / PROD tabs** | **Secrets**: add, update with a new value (version goes up), delete. Values always show as `••••••`. <br>**Client credentials**: generate, disable or enable, revoke |
-| **Audit log** | Every login, change and client read, with filtering |
+| **Audit log** | Every login, change and client read, grouped by day. Search, filter by actor, environment and action, and page through 10, 25, 50 or 100 rows at a time. The page and filters are kept in the URL |
 | **Account** | Change the admin password |
+
+**Look and feel.** The UI is a full-width bento grid: each page is a set of flat, rounded tiles. Colours
+follow a 60/30/10 split of Oatmeal Knit (`#ede4d3`, page and tiles), Dusk Slate (`#4b5466`, top bar,
+headline tiles and text) and Tangerine Volt (`#ff7a1a`, primary actions and highlights). Environments are
+colour-coded: dev slate, qa sand, prod tangerine. Fonts (Inter, Nunito) are bundled with the app; the
+UI loads nothing from third-party servers.
 
 **Write-only values.** No API endpoint returns a stored value to the UI. When you update a secret, the
 form starts empty and the old value is never loaded. The "Show typed" button only shows what you are
@@ -317,7 +323,8 @@ are rejected with `400 MALFORMED_REQUEST`. The format is described in
 | POST | `/api/admin/applications/{id}/envs/{env}/credentials` | `{"label"}` (optional) | 201, `{"clientId","clientSecret",…}`, **shown once** |
 | PATCH | `/api/admin/applications/{id}/credentials/{clientId}` | `{"enabled":false}` | 204 |
 | DELETE | `/api/admin/applications/{id}/credentials/{clientId}` | | 204 (revoke) |
-| GET | `/api/admin/audit?limit=100` | | latest audit events |
+| GET | `/api/admin/audit?limit=100` | | latest audit events (max 500) |
+| GET | `/api/admin/audit/page?page=0&size=25&q=&actorType=&env=&action=` | | one page of audit events, newest first: `{"items","page","size","totalItems","totalPages","actions"}`. `page` starts at 0, `size` is capped at 100. Filters are optional: `q` searches actor, action, application and details; `actorType` is `admin` or `client`; `env` is `dev`, `qa` or `prod`; `action` is an exact action name |
 
 ### Consumer (backend applications)
 
