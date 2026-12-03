@@ -142,4 +142,14 @@ public class AdminController {
     public List<AuditView> audit(@RequestParam(defaultValue = "100") int limit) {
         return audit.recent(limit);
     }
+
+    @GetMapping("/audit/page")
+    public AuditPage auditPage(@RequestParam(defaultValue = "0") int page,
+                               @RequestParam(defaultValue = "25") int size,
+                               @RequestParam(required = false) String q,
+                               @RequestParam(required = false) String actorType,
+                               @RequestParam(required = false) String env,
+                               @RequestParam(required = false) String action) {
+        return audit.page(page, size, q, actorType, env == null || env.isBlank() ? null : Environment.from(env), action);
+    }
 }
