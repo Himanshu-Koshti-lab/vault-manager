@@ -452,8 +452,33 @@ What a Kubernetes deployment needs from the image:
   HTTPS or `localhost`. `kubectl port-forward` to localhost works (leave `VAULT_REQUIRE_HTTPS` off for that);
   a plain-HTTP Ingress does not.
 - **Replicas:** the backend is stateless. Admin sessions are JWTs, and the in-browser encryption key pairs live in
-  the database, so any replica can serve any request. Flyway runs at start-up and takes a database lock, so
-  replicas can start together. Every replica needs the same `VAULT_MASTER_KEY` and `VAULT_JWT_SECRET`.
+  the database, so any replica can serve any request. Flyway and the first-start seeding (admin user, demo data)
+  each take a database lock, so replicas can start together, even on an empty database. Every replica needs the
+  same `VAULT_MASTER_KEY` and `VAULT_JWT_SECRET`.
+
+### Kubernetes (kind)
+
+`deploy/` holds plain Kubernetes manifests that run Vault Manager and its PostgreSQL in a local
+[kind](https://kind.sigs.k8s.io/) cluster (default name `learn`, see `KIND_CLUSTER` in the `Makefile`).
+
+```bash
+make deploy           # build image → kind load → create secrets → kubectl apply → wait for rollout
+make port-forward     # → http://localhost:8103, user admin
+make admin-password   # the generated admin password
+make status           # pods, services, volumes
+make undeploy         # deletes the vault-manager namespace, data included
+```
+
+| File | What it creates |
+|---|---|
+| `deploy/00-namespace.yaml` | the `vault-manager` namespace that holds everything below |
+| `deploy/10-postgres.yaml` | PostgreSQL 17: a StatefulSet with its own 1 Gi volume, behind the headless Service `postgres` |
+| `deploy/20-app.yaml` | Vault Manager: ConfigMap `vault-manager-config`, Service `vault-manager`, and a Deployment with 2 replicas spread over nodes (an init container waits for PostgreSQL first) |
+
+`make secrets` (run by `make deploy`) creates the Secret `vault-manager-secrets` once, with a random master key,
+JWT secret, admin password and database password. It is never regenerated, because a new master key could not
+decrypt the secrets already stored. Keep a copy of `VAULT_MASTER_KEY` outside the cluster if the data matters.
+The kind setup seeds the demo application and leaves `VAULT_REQUIRE_HTTPS` off, because port-forward is plain HTTP.
 
 ---
 
