@@ -1,0 +1,8 @@
+# Everything Vault Manager needs lives in this namespace: `kubectl delete namespace vault-manager` removes it all,
+# data included.
+apiVersion: v1
+kind: Namespace
+metadata:
+  name: vault-manager
+  labels:
+    app.kubernetes.io/part-of: vault-manager
