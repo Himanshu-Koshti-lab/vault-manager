@@ -11,16 +11,22 @@ import org.springframework.http.MediaType;
 import org.springframework.web.filter.OncePerRequestFilter;
 
 import java.io.IOException;
+import java.util.Set;
 
 /**
  * Refuses requests that did not arrive over HTTPS. A request counts as secure when Tomcat terminated
  * TLS itself, or when a trusted proxy/load balancer said so via X-Forwarded-Proto (see
- * server.forward-headers-strategy). The health check stays reachable over HTTP for load balancers.
+ * server.forward-headers-strategy). The health checks stay reachable over HTTP for load balancers and
+ * Kubernetes probes (the kubelet calls the pod directly, without TLS).
  *
  * Responds 403 instead of redirecting: by the time a plain-HTTP request arrives, any credentials or
  * secrets in it have already crossed the network, and a redirect would teach clients to keep using HTTP.
  */
 public class RequireHttpsFilter extends OncePerRequestFilter {
+    /** Health endpoints that answer over plain HTTP; they carry no secrets. */
+    public static final Set<String> HEALTH_PATHS =
+            Set.of("/actuator/health", "/actuator/health/liveness", "/actuator/health/readiness");
+
     private final ObjectMapper mapper;
 
     public RequireHttpsFilter(ObjectMapper mapper) {
@@ -29,7 +35,7 @@ public class RequireHttpsFilter extends OncePerRequestFilter {
 
     @Override
     protected boolean shouldNotFilter(HttpServletRequest request) {
-        return request.getRequestURI().equals("/actuator/health");
+        return HEALTH_PATHS.contains(request.getRequestURI());
     }
 
     @Override

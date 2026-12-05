@@ -37,4 +37,15 @@ class RequireHttpsFilterTest {
     void healthCheckStaysReachableOverHttpForLoadBalancers() throws Exception {
         assertThat(run("/actuator/health", false).getStatus()).isEqualTo(200);
     }
+
+    @Test
+    void kubernetesProbesStayReachableOverHttp() throws Exception {
+        assertThat(run("/actuator/health/liveness", false).getStatus()).isEqualTo(200);
+        assertThat(run("/actuator/health/readiness", false).getStatus()).isEqualTo(200);
+    }
+
+    @Test
+    void otherActuatorPathsStillNeedHttps() throws Exception {
+        assertThat(run("/actuator/health/db", false).getStatus()).isEqualTo(403);
+    }
 }

@@ -1,0 +1,9 @@
+target
+data
+*.mv.db
+*.trace.db
+*.log
+.env
+.env.*
+Dockerfile
+.dockerignore

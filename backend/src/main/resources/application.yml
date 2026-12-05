@@ -31,6 +31,11 @@ management:
     web:
       exposure:
         include: health
+  endpoint:
+    health:
+      # /actuator/health/liveness and /readiness for Kubernetes probes (on by default only inside a cluster).
+      probes:
+        enabled: true
 
 vault:
   # ---------------------------------------------------------------------------

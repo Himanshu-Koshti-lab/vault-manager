@@ -83,7 +83,8 @@ public class SecurityConfig {
                 .cors(Customizer.withDefaults())
                 .sessionManagement(s -> s.sessionCreationPolicy(SessionCreationPolicy.STATELESS))
                 .authorizeHttpRequests(a -> a
-                        .requestMatchers("/api/auth/login", "/api/auth/transport-key", "/actuator/health").permitAll()
+                        .requestMatchers("/api/auth/login", "/api/auth/transport-key").permitAll()
+                        .requestMatchers(RequireHttpsFilter.HEALTH_PATHS.toArray(String[]::new)).permitAll()
                         .requestMatchers("/api/auth/**", "/api/admin/**").hasRole("ADMIN")
                         .anyRequest().denyAll())
                 .oauth2ResourceServer(o -> o.jwt(j -> j.jwtAuthenticationConverter(converter))

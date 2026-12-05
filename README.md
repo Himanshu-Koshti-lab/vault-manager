@@ -41,9 +41,10 @@ A small secrets vault: it stores **key/value secrets per application and environ
 5. [Using the vault from another application](#using-the-vault-from-another-application)
 6. [API reference](#api-reference)
 7. [Configuration](#configuration)
-8. [Production checklist](#production-checklist)
-9. [Known limitations and roadmap](#known-limitations-and-roadmap)
-10. [Project layout](#project-layout)
+8. [Container images](#container-images)
+9. [Production checklist](#production-checklist)
+10. [Known limitations and roadmap](#known-limitations-and-roadmap)
+11. [Project layout](#project-layout)
 
 ---
 
@@ -410,6 +411,53 @@ cd frontend && npm run build      # outputs frontend/dist
 
 Serve `dist/` from any static host or nginx, and proxy `/api` to the backend (recommended, no CORS
 needed). Or set `VITE_API_BASE_URL` at build time and add the UI origin to `VAULT_CORS_ORIGINS`.
+The UI container image below does the nginx part for you.
+
+---
+
+## Container images
+
+There are two images, one per directory:
+
+| Image | Built from | Serves |
+|---|---|---|
+| backend | `backend/Dockerfile` | the REST API on port 8080 (admin API and consumer `/api/v1`) |
+| UI | `frontend/Dockerfile` | the admin UI from nginx on port 8080, proxying `/api` to the backend (same origin, so no CORS settings needed) |
+
+```bash
+docker build -t vault-manager-backend:1.4.0 backend
+docker build -t vault-manager-ui:1.4.0 --build-arg VITE_PUBLIC_VAULT_URL=https://vault.example.com frontend
+
+docker compose --profile app up -d --build   # PostgreSQL + backend + UI
+# admin UI → http://localhost:8081, consumer API → http://localhost:8080/api/v1
+```
+
+The `app` compose profile is opt-in, so `docker compose up -d` still starts only PostgreSQL. Stop
+`scripts/vault.sh` first, because its backend also uses port 8080. Compose uses the dummy secrets, so it is
+for local use only. Tests are not run during the image build, because Testcontainers needs Docker; run
+`./mvnw test` in CI.
+
+What a Kubernetes deployment needs from the images:
+
+| | backend | UI |
+|---|---|---|
+| Port | `8080` (`PORT`) | `8080` |
+| Probes | liveness `GET /actuator/health/liveness`, readiness `GET /actuator/health/readiness`. Both answer over plain HTTP even with `VAULT_REQUIRE_HTTPS=true` | `GET /healthz` |
+| User | UID/GID `10001` | UID/GID `101` (nginx-unprivileged) |
+| Read-only root filesystem | mount an `emptyDir` at `/tmp` | mount `emptyDir`s at `/tmp` and `/etc/nginx/conf.d` |
+| Settings | `VAULT_MASTER_KEY`, `VAULT_JWT_SECRET`, `VAULT_ADMIN_PASSWORD` and `VAULT_DB_PASSWORD` from a Secret; `VAULT_DB_URL`; `VAULT_SEED_DEMO=false`; `VAULT_REQUIRE_HTTPS=true` | `VAULT_API_UPSTREAM`: the backend Service URL (default `http://vault-manager-backend:8080`) |
+| Build-time | | `VITE_PUBLIC_VAULT_URL`: the public vault URL shown in the "Use from a backend" snippet |
+
+- **TLS:** terminate it at the Ingress. The UI's nginx passes the Ingress's `X-Forwarded-Proto` on to the
+  backend. The backend trusts it from private-network addresses, which includes pod IPs, so
+  `VAULT_REQUIRE_HTTPS=true` works behind both. Route `/api/v1` straight to the backend Service if other
+  applications call the vault; they don't need the UI.
+- **Browser crypto:** the UI encrypts passwords and secret values with WebCrypto, which browsers allow only on
+  HTTPS or `localhost`. `kubectl port-forward` to localhost works; a plain-HTTP Ingress does not.
+- **Replicas:** the backend is stateless. Admin sessions are JWTs, and the in-browser encryption key pairs live in
+  the database, so any replica can serve any request. Flyway runs at start-up and takes a database lock, so
+  replicas can start together. Every replica needs the same `VAULT_MASTER_KEY` and `VAULT_JWT_SECRET`.
+- **Memory:** the JVM sizes its heap to 75% of the container memory limit, so set a memory limit.
 
 ---
 
