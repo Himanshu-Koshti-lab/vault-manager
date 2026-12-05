@@ -506,25 +506,9 @@ hashes, so PGaas admins who can open the database still cannot read a secret. Ke
 outside the cluster if the data matters. The kind setup seeds the demo application and leaves
 `VAULT_REQUIRE_HTTPS` off, because port-forward is plain HTTP.
 
-#### Moving an install from before 1.6.0
-
-Up to 1.5.0, Vault Manager ran its own PostgreSQL in the namespace. `make deploy` refuses to switch such an
-install, because it would start on an empty database. Move it once instead:
-
-```bash
-make pgaas-token      # if not done yet
-make move-to-pgaas    # copy the data into PGaas, check it, switch over
-```
-
-`scripts/move-to-pgaas.sh` starts pgaas-agent, refuses if the PGaas database already has tables, stops Vault
-Manager, copies everything with `pg_dump | psql` in one transaction, compares the row count and a checksum of
-every table, and only then starts Vault Manager on PGaas. If anything fails before the switch, Vault Manager is
-started again on the old database. The master key does not change, so every secret still decrypts. The old
-PostgreSQL is left untouched; delete it once you are happy:
-
-```bash
-kubectl -n vault-manager delete statefulset postgres service postgres pvc data-postgres-0
-```
+**Upgrading from 1.5.0:** earlier versions ran their own PostgreSQL in the namespace. 1.6.0 starts with an empty
+database in PGaas, and the old data is not carried over. Remove the old PostgreSQL and its volume:
+`kubectl -n vault-manager delete statefulset postgres service postgres pvc data-postgres-0`.
 
 ---
 

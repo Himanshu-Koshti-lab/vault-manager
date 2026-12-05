@@ -1,7 +1,6 @@
 # Run Vault Manager in the local kind cluster (see deploy/ and the README's "Kubernetes (kind)" section).
 #   make pgaas-token      store the app token a PGaas admin issued (once; asks for it, does not echo it)
 #   make deploy           build image → load into kind → create secrets → apply → wait (the database comes from PGaas)
-#   make move-to-pgaas    once, for an install from before 1.6.0: copy its own Postgres into PGaas, then switch
 #   make port-forward     open http://localhost:8103
 #   make admin-password   print the generated admin password
 #   make undeploy         delete the namespace (the database stays in PGaas)
@@ -13,7 +12,7 @@ IMAGE        := vault-manager:$(VERSION)
 LOCAL_PORT   ?= 8103
 SHELL        := /bin/bash
 
-.PHONY: image kind-load secrets pgaas-token check-token check-moved deploy move-to-pgaas status port-forward admin-password undeploy
+.PHONY: image kind-load secrets pgaas-token check-token deploy status port-forward admin-password undeploy
 
 image:
 	docker build -t $(IMAGE) .
@@ -44,17 +43,7 @@ check-token:
 	@kubectl -n $(NS) get secret vault-manager-pgaas-token >/dev/null 2>&1 || \
 	  { echo "No PGaas app token yet: ask a PGaas admin to issue one for vault-manager/dev, then run: make pgaas-token"; exit 1; }
 
-## An install from before 1.6.0 keeps its data in its own Postgres: copy it to PGaas first, or deploy would start
-## Vault Manager on an empty database.
-check-moved:
-	@if kubectl -n $(NS) get statefulset postgres >/dev/null 2>&1 && \
-	    [ "$$(kubectl get namespace $(NS) -o jsonpath='{.metadata.labels.pgaas/database}')" != moved ]; then \
-	  echo "This install still keeps its data in its own Postgres. Run 'make move-to-pgaas' first (once)."; exit 1; fi
-
-move-to-pgaas: kind-load secrets check-token
-	scripts/move-to-pgaas.sh
-
-deploy: kind-load secrets check-token check-moved
+deploy: kind-load secrets check-token
 	@# Same image tag after a rebuild: if it was already running, restart it so the pods pick up the new image.
 	@existed=$$(kubectl -n $(NS) get deploy/vault-manager -o name 2>/dev/null); \
 	  kubectl apply -f deploy/ && \
