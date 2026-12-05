@@ -22,5 +22,24 @@ services:
       retries: 10
     restart: unless-stopped
 
+  # The app itself (API + admin UI), from the Dockerfile. Opt-in, so `docker compose up -d` still starts only PostgreSQL:
+  #   docker compose --profile app up -d --build      → http://localhost:8080 (UI, and the API under /api)
+  # Stop scripts/vault.sh first: its backend uses port 8080 too. Dummy secrets: local use only.
+  app:
+    profiles: ["app"]
+    build: .
+    image: vault-manager:latest
+    container_name: vault-manager-app
+    ports:
+      - "8080:8080"
+    environment:
+      VAULT_DB_URL: jdbc:postgresql://postgres:5432/vault
+      VAULT_DB_USER: vault
+      VAULT_DB_PASSWORD: vault_dummy_password
+    depends_on:
+      postgres:
+        condition: service_healthy
+    restart: unless-stopped
+
 volumes:
   vault-pgdata:

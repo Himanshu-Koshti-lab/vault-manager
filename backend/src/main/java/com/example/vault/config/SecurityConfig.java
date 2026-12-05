@@ -29,6 +29,7 @@ import org.springframework.security.oauth2.server.resource.authentication.JwtAut
 import org.springframework.security.oauth2.server.resource.authentication.JwtGrantedAuthoritiesConverter;
 import org.springframework.security.web.SecurityFilterChain;
 import org.springframework.security.web.authentication.UsernamePasswordAuthenticationFilter;
+import org.springframework.security.web.header.writers.ReferrerPolicyHeaderWriter;
 import org.springframework.web.cors.CorsConfiguration;
 import org.springframework.web.cors.CorsConfigurationSource;
 import org.springframework.web.cors.UrlBasedCorsConfigurationSource;
@@ -83,7 +84,8 @@ public class SecurityConfig {
                 .cors(Customizer.withDefaults())
                 .sessionManagement(s -> s.sessionCreationPolicy(SessionCreationPolicy.STATELESS))
                 .authorizeHttpRequests(a -> a
-                        .requestMatchers("/api/auth/login", "/api/auth/transport-key", "/actuator/health").permitAll()
+                        .requestMatchers("/api/auth/login", "/api/auth/transport-key").permitAll()
+                        .requestMatchers(RequireHttpsFilter.HEALTH_PATHS.toArray(String[]::new)).permitAll()
                         .requestMatchers("/api/auth/**", "/api/admin/**").hasRole("ADMIN")
                         .anyRequest().denyAll())
                 .oauth2ResourceServer(o -> o.jwt(j -> j.jwtAuthenticationConverter(converter))
@@ -94,6 +96,31 @@ public class SecurityConfig {
                             res.setContentType(MediaType.APPLICATION_JSON_VALUE);
                             mapper.writeValue(res.getOutputStream(), ApiError.of(HttpStatus.FORBIDDEN, "Access denied"));
                         }));
+        return http.build();
+    }
+
+    // ------------------------------------------------------------------ admin UI: static files, public
+    /**
+     * The built admin UI (see WebUiConfig). The files hold no data, so they are public; everything they show
+     * comes from the admin API, which requires a login. This chain only adds browser security headers.
+     */
+    @Bean
+    @Order(3)
+    SecurityFilterChain uiChain(HttpSecurity http) throws Exception {
+        http.securityMatcher("/**")
+                .headers(h -> h
+                        .httpStrictTransportSecurity(hsts -> hsts.maxAgeInSeconds(31536000).includeSubDomains(true))
+                        .frameOptions(f -> f.deny())
+                        // WebUiConfig sets Cache-Control per file type.
+                        .cacheControl(c -> c.disable())
+                        .referrerPolicy(r -> r.policy(ReferrerPolicyHeaderWriter.ReferrerPolicy.NO_REFERRER))
+                        .contentSecurityPolicy(csp -> csp.policyDirectives(
+                                "default-src 'self'; script-src 'self'; style-src 'self' 'unsafe-inline'; "
+                                        + "img-src 'self' data:; font-src 'self' data:; connect-src 'self'; "
+                                        + "object-src 'none'; base-uri 'self'; form-action 'self'; frame-ancestors 'none'")))
+                .csrf(c -> c.disable())
+                .sessionManagement(s -> s.sessionCreationPolicy(SessionCreationPolicy.STATELESS))
+                .authorizeHttpRequests(a -> a.anyRequest().permitAll());
         return http.build();
     }
 
