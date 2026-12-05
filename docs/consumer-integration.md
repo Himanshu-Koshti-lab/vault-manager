@@ -500,7 +500,7 @@ spec:
           image: order-service:latest
           env:
             - name: VAULT_URL
-              value: http://vault-manager.platform.svc:8080
+              value: http://vault-manager.vault-manager.svc:8080   # Service "vault-manager" in namespace "vault-manager" (deploy/)
           envFrom:
             - secretRef:
                 name: order-service-vault
