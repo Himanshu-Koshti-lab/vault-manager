@@ -1,0 +1,83 @@
+# Deployment
+
+How to build and run the Vault Manager container image, what Kubernetes needs from it, and how the local kind
+setup works. Step-by-step guides for [AWS](deploy-aws.md) and [your own server](deploy-own-server.md) are separate
+pages. The settings are in [configuration.md](configuration.md).
+
+## Container image
+
+The root `Dockerfile` builds one image. The backend serves the REST API (admin and consumer) and the built admin UI
+on port 8080, on the same origin, so no CORS settings are needed.
+
+- Client-side routes such as `/apps/3` get `index.html`.
+- UI pages get a Content-Security-Policy, `X-Frame-Options: DENY` and HSTS.
+- Hashed assets are cached for a year, and `index.html` is always revalidated.
+
+```bash
+docker build -t vault-manager:1.6.0 .
+docker compose --profile app up -d --build   # PostgreSQL + Vault Manager → http://localhost:8080
+```
+
+- The `app` compose profile is opt-in, so `docker compose up -d` still starts only PostgreSQL.
+- Stop `scripts/vault.sh` first, because its backend also uses port 8080.
+- Compose uses the dummy secrets, so it is for local use only.
+- The image build doesn't run the tests, because Testcontainers needs Docker. Run them in CI.
+
+**Without the image:** build the UI with `cd frontend && npm run build` (output in `frontend/dist`). Serve `dist/` from
+any static host or nginx, and proxy `/api` to the backend. Or set `VITE_API_BASE_URL` at build time and add the UI's
+origin to `VAULT_CORS_ORIGINS`.
+
+## Kubernetes requirements
+
+| | |
+|---|---|
+| **Port** | `8080` (`PORT`): the UI, the admin API and the consumer API |
+| **Probes** | Liveness `GET /actuator/health/liveness`, readiness `GET /actuator/health/readiness`. Both answer over plain HTTP even with `VAULT_REQUIRE_HTTPS=true` |
+| **User** | UID/GID `10001`, so `runAsNonRoot: true` works. With `readOnlyRootFilesystem: true`, mount an `emptyDir` at `/tmp` |
+| **Secrets** | `VAULT_MASTER_KEY`, `VAULT_JWT_SECRET`, `VAULT_ADMIN_PASSWORD` and `VAULT_DB_PASSWORD`, from a Secret |
+| **Settings** | `VAULT_DB_URL`, `VAULT_SEED_DEMO=false`, `VAULT_REQUIRE_HTTPS=true` |
+| **Build arg** (optional) | `VITE_PUBLIC_VAULT_URL`, if services reach the vault at a different address from the UI |
+| **Memory** | The JVM sizes its heap to 75 % of the memory limit, so set one |
+
+- **TLS:** terminate it at the Ingress. The backend trusts `X-Forwarded-Proto` from private-network addresses, which
+  include the Ingress controller's pod IP, so `VAULT_REQUIRE_HTTPS=true` works behind it. With that on, the UI is
+  refused over plain HTTP too.
+- **Browser crypto:** the UI encrypts passwords and values with Web Crypto, which browsers allow only over HTTPS or on
+  `localhost`. So `kubectl port-forward` works (with `VAULT_REQUIRE_HTTPS` off), but a plain-HTTP Ingress doesn't.
+- **Replicas:** the backend is stateless. Admin sessions are JWTs, and the transport key pairs are in the database,
+  so any replica can serve any request. Flyway and the first-start seeding each take a database lock, so replicas can
+  start together. Every replica needs the same `VAULT_MASTER_KEY` and `VAULT_JWT_SECRET`.
+
+## kind
+
+`deploy/` runs Vault Manager in a local [kind](https://kind.sigs.k8s.io/) cluster (`KIND_CLUSTER`, default `learn`).
+Its database comes from PGaas in the same cluster: see [database.md](database.md) for the setup and the flow.
+
+| Command | Does |
+|---|---|
+| `make pgaas-token` | Once: store the PGaas app token (it isn't shown) |
+| `make deploy` | Build the image → load it into kind → create secrets → apply → wait for the agent and the app |
+| `make port-forward` | Serve the vault at http://localhost:8103 |
+| `make admin-password` | Print the generated admin password |
+| `make status` | Show pods, services, and which database was delivered |
+| `make undeploy` | Delete the `vault-manager` namespace. The database stays in PGaas |
+
+`make deploy` needs PGaas running in the cluster, and the `pgaas-agent` image (`make agent-image` in the PGaas repo).
+
+| File | Creates |
+|---|---|
+| `deploy/00-namespace.yaml` | The `vault-manager` namespace |
+| `deploy/20-app.yaml` | ConfigMap `vault-manager-config`, Service `vault-manager`, and a Deployment with 2 replicas spread over nodes, reading its database from `vault-manager-db` |
+| `deploy/30-pgaas-agent.yaml` | pgaas-agent: its ServiceAccount, a Role that may write only `vault-manager-db`, its Service (the registry address) and Deployment |
+
+**Secrets.** `make secrets` (run by `make deploy`) creates the Secret `vault-manager-secrets` once, with a random
+master key, JWT secret and admin password. It never regenerates it, because a new master key couldn't decrypt the
+secrets already stored. Keep a copy of `VAULT_MASTER_KEY` outside the cluster if the data matters.
+
+The kind setup seeds the demo application, and leaves `VAULT_REQUIRE_HTTPS` off because port-forward is plain HTTP.
+
+**Upgrading from 1.5.0:** earlier versions ran their own PostgreSQL in the namespace. 1.6.0 starts with an empty
+database in PGaas, and the old data isn't carried over. Remove the old PostgreSQL and its volume:
+`kubectl -n vault-manager delete statefulset postgres service postgres pvc data-postgres-0`.
+
+*See also:* [production.md](production.md) · [database.md](database.md)

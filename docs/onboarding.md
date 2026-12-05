@@ -181,7 +181,7 @@ never share one between services.
 - [ ] Application exists, and every key the service needs is set in **prod**, with prod-only values.
 - [ ] A **prod** credential was generated for this service only, and is stored in the prod secret store.
 - [ ] `VAULT_URL` is `https://` (or the in-cluster Service), and certificate checks are on. If the vault
-      uses an internal CA, the runtime trusts it ([encryption-and-https.md §10](encryption-and-https.md#10-consumer-applications-and-https)).
+      uses an internal CA, the runtime trusts it ([encryption-and-https.md §10](encryption-and-https.md#consumer-applications-and-https)).
 - [ ] The service fails at startup if the vault is unreachable, a key is missing or it gets a 401.
 - [ ] No secret values in logs, git, container images or tickets.
 - [ ] A test deploy produced a `SECRETS_READ` audit row for the prod client ID.

@@ -51,7 +51,7 @@ Your application needs **three values**:
 > 🔒 **Use HTTPS.** The client secret travels in every request and the secrets come back in the response,
 > so outside local development `VAULT_URL` must start with `https://`. With `VAULT_REQUIRE_HTTPS=true` the
 > vault rejects plain HTTP (`403 HTTPS_REQUIRED`). If the vault uses an internal CA, see
-> [encryption-and-https.md, section 10](encryption-and-https.md#10-consumer-applications-and-https) for how
+> [encryption-and-https.md](encryption-and-https.md#consumer-applications-and-https) for how
 > to trust it in Java, Node.js and Python. Never turn off certificate checks.
 
 **The environment comes from the credential, not from your code.** Each credential belongs to one
@@ -536,7 +536,7 @@ keep the secrets they already loaded.
 | Values from the wrong environment | Wrong credential deployed | Check `environment` in the response. It comes from the credential |
 | Startup is slow (~0.2 s per call) | BCrypt check of the client secret, which is slow on purpose | Fetch everything in **one** call at startup and keep it in memory |
 | `403 HTTPS_REQUIRED` | `VAULT_URL` uses `http://` | Switch to `https://` |
-| `PKIX path building failed` / `CERTIFICATE_VERIFY_FAILED` | Vault certificate is from a CA your runtime doesn't trust | Trust the CA ([encryption-and-https.md §10](encryption-and-https.md#10-consumer-applications-and-https)) |
+| `PKIX path building failed` / `CERTIFICATE_VERIFY_FAILED` | Vault certificate is from a CA your runtime doesn't trust | Trust the CA ([encryption-and-https.md §10](encryption-and-https.md#consumer-applications-and-https)) |
 | `Connection refused` / timeout | Vault unreachable from this network | Check `VAULT_URL`, DNS and firewall rules. The service is meant to fail at startup in this case |
 | Spring: `Could not resolve placeholder 'DB_URL'` | Post-processor not registered, or `vault.enabled=false` | Check `META-INF/spring.factories` and the class name in it |
 
