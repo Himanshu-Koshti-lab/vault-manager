@@ -256,6 +256,9 @@ typing at that moment, so you can check for typos.
 **Full guide: [docs/consumer-integration.md](docs/consumer-integration.md).** It covers Spring Boot,
 plain Java, Node.js, Python, Docker and Kubernetes, plus rotation and troubleshooting.
 
+**Onboarding a new team or service?** Start with **[docs/onboarding.md](docs/onboarding.md)**: who does
+what, how to request access, how credentials are handed over, a go-live checklist and day-2 operations.
+
 To run a Spring Boot or Node.js app on the vault together with [PGaas](https://github.com/Himanshu-Koshti-lab/PGaas),
 [RPaaS](https://github.com/Himanshu-Koshti-lab/RPaaS) and
 [monitoring-infrastructure](https://github.com/Himanshu-Koshti-lab/monitoring-infrastructure), see
@@ -541,6 +544,7 @@ vault-manager/
 │       └── pages/        Login, Applications, ApplicationDetail, AuditLog, Account
 └── docs/
     ├── consumer-integration.md      how consumer applications read their secrets
+    ├── onboarding.md                onboarding a team or service: request, handover, go-live, offboarding
     ├── encryption-and-https.md      encryption layers, HTTPS setup, deploying on AWS and your own server
     └── screenshots/
 ```
