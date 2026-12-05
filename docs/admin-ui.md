@@ -1,0 +1,55 @@
+# Admin UI
+
+What each screen of the admin UI does, and how to create credentials for a new service.
+
+| Admin login | Applications |
+|---|---|
+| ![Admin login](screenshots/01-login.png) | ![Applications](screenshots/02-applications.png) |
+
+## Screens
+
+| Screen | What you can do |
+|---|---|
+| **Login** | Sign in with username and password. The session (a JWT) lasts 60 minutes |
+| **Applications** | See the totals (applications, secrets, prod secrets) and each application's secret count per environment. Create applications |
+| **Application → DEV / QA / PROD** | **Secrets:** add, update with a new value (the version goes up), delete. Values always show as `••••••`. **Client credentials:** generate, disable or enable, revoke |
+| **Audit log** | Every sign-in, change and client read, grouped by day. Search; filter by actor, environment and action; show 10, 25, 50 or 100 rows per page. The URL keeps the page and filters |
+| **Account** | Change the admin password |
+
+## Values are write-only
+
+No endpoint ever returns a stored value to the UI. When you update a secret, the form starts empty and the old
+value is never loaded. **Show typed** shows only what you are typing, so you can check for typos.
+
+| Secrets for one environment | Updating a secret |
+|---|---|
+| ![Secrets](screenshots/03-secrets-dev.png) | ![Update secret](screenshots/04-update-secret.png) |
+
+## Credentials for a new service
+
+1. Create the application, for example `payment-service`.
+2. Open the environment tab, for example **PROD**, and add the secrets.
+3. Under **Client credentials**, click **Generate credential**.
+4. **Copy the client secret now.** It is stored as a BCrypt hash and can't be shown again. If you lose it, revoke
+   the credential and generate a new one.
+5. Give the service three values: the **vault URL**, the **client ID** and the **client secret**.
+
+The whole handover process, from request to go-live, is in [onboarding.md](onboarding.md).
+
+| New credential (secret shown once) | Audit log |
+|---|---|
+| ![Credential created](screenshots/05-credential-created.png) | ![Audit log](screenshots/06-audit-log.png) |
+
+The credential in the screenshot was revoked straight after it was taken.
+
+## Look and feel
+
+The UI is a full-width bento grid of flat, rounded tiles. Colours follow a 60/30/10 split:
+- Oatmeal Knit `#ede4d3` for the page and tiles.
+- Dusk Slate `#4b5466` for the top bar, headline tiles and text.
+- Tangerine Volt `#ff7a1a` for primary actions and highlights.
+
+Environments are colour-coded: dev slate, qa sand, prod tangerine. The fonts (Inter, Nunito) are bundled, so the UI
+loads nothing from third-party servers.
+
+*See also:* [onboarding.md](onboarding.md) · [api.md](api.md#admin)
