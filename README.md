@@ -147,7 +147,7 @@ To use an existing PostgreSQL server instead, set `VAULT_DB_URL`, `VAULT_DB_USER
 ```bash
 cd backend
 ./mvnw spring-boot:run
-# or: ./mvnw package && java -jar target/vault-manager-1.4.0.jar
+# or: ./mvnw package && java -jar target/vault-manager-1.5.0.jar
 ```
 
 The backend starts on **http://localhost:8080**. On startup, Flyway creates or upgrades the database
@@ -423,7 +423,7 @@ needed. Client-side routes such as `/apps/3` get `index.html`. UI pages get a Co
 `X-Frame-Options: DENY` and HSTS; hashed assets are cached for a year and `index.html` is always revalidated.
 
 ```bash
-docker build -t vault-manager:1.4.0 .
+docker build -t vault-manager:1.5.0 .
 docker compose --profile app up -d --build   # PostgreSQL + Vault Manager → http://localhost:8080
 ```
 
