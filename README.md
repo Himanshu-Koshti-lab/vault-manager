@@ -67,4 +67,4 @@ make admin-password   # the generated admin password
 | [Troubleshooting](docs/troubleshooting.md) | Common problems and fixes |
 | [Development](docs/development.md) | Code layout, tests, schema migrations |
 
-All pages: **[docs/](docs/README.md)** · Running it with PGaas, RPaaS and monitoring: [platform-docs](https://github.com/Himanshu-Koshti-lab/platform-docs)
+All pages: **[docs/](docs/README.md)** · Running it with PGaas, RPaaS and monitoring: [platform-docs](https://github.com/Himanshu-Koshti-lab/platform-docs) ([how apps use the platforms, with charts](https://github.com/Himanshu-Koshti-lab/platform-docs/blob/main/docs/app-integration-flow.md))
