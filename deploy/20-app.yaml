@@ -1,14 +1,13 @@
 # Vault Manager itself: admin UI, admin API and consumer API on port 8080, two replicas behind the Service
-# "vault-manager". Settings come from the vault-manager-config ConfigMap; the master key, JWT secret, admin
-# password and database password from the vault-manager-secrets Secret (`make secrets`).
+# "vault-manager". Settings come from the vault-manager-config ConfigMap; the master key, JWT secret and admin
+# password from the vault-manager-secrets Secret (`make secrets`). Its PostgreSQL database comes from PGaas:
+# pgaas-agent (30-pgaas-agent.yaml) writes the Secret "vault-manager-db"; the pods wait until it exists.
 apiVersion: v1
 kind: ConfigMap
 metadata:
   name: vault-manager-config
   namespace: vault-manager
 data:
-  VAULT_DB_URL: jdbc:postgresql://postgres:5432/vault
-  VAULT_DB_USER: vault
   VAULT_ADMIN_USERNAME: admin
   # Demo application "order-service" with dummy secrets: fine for a local cluster, "false" anywhere real.
   VAULT_SEED_DEMO: "true"
@@ -64,30 +63,26 @@ spec:
                 topologyKey: kubernetes.io/hostname
                 labelSelector:
                   matchLabels: {app.kubernetes.io/name: vault-manager}
-      # Runs to completion before the app starts: waits until Postgres accepts connections.
-      # -U is needed: UID 10001 has no name in this image, and without one pg_isready gives up ("no attempt").
-      initContainers:
-        - name: wait-for-postgres
-          image: postgres:17-alpine
-          command: [sh, -c, 'until pg_isready -h postgres -p 5432 -U vault; do echo waiting for postgres; sleep 2; done']
-          resources:
-            requests: {cpu: 10m, memory: 16Mi}
-            limits: {memory: 64Mi}
-          securityContext:
-            allowPrivilegeEscalation: false
-            readOnlyRootFilesystem: true
-            capabilities: {drop: [ALL]}
       containers:
         - name: vault-manager
-          image: vault-manager:1.5.0
+          image: vault-manager:1.6.0
           imagePullPolicy: IfNotPresent   # loaded into kind by `make deploy`, not pulled from a registry
           ports:
             - name: http
               containerPort: 8080
           envFrom:
             - configMapRef: {name: vault-manager-config}
-            # VAULT_MASTER_KEY, VAULT_JWT_SECRET, VAULT_ADMIN_PASSWORD, VAULT_DB_PASSWORD
+            # VAULT_MASTER_KEY, VAULT_JWT_SECRET, VAULT_ADMIN_PASSWORD
             - secretRef: {name: vault-manager-secrets}
+          # The database from PGaas (vault-manager-dev-host-request-db), written by pgaas-agent. These win over
+          # a VAULT_DB_PASSWORD left in vault-manager-secrets by an older install.
+          env:
+            - name: VAULT_DB_URL
+              valueFrom: {secretKeyRef: {name: vault-manager-db, key: SPRING_DATASOURCE_URL}}
+            - name: VAULT_DB_USER
+              valueFrom: {secretKeyRef: {name: vault-manager-db, key: SPRING_DATASOURCE_USERNAME}}
+            - name: VAULT_DB_PASSWORD
+              valueFrom: {secretKeyRef: {name: vault-manager-db, key: SPRING_DATASOURCE_PASSWORD}}
           volumeMounts:
             - {name: tmp, mountPath: /tmp}   # the root filesystem is read-only; Tomcat needs a temp dir
           startupProbe:
