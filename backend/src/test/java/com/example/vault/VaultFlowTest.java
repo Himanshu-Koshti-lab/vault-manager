@@ -47,6 +47,27 @@ class VaultFlowTest {
     }
 
     @Test
+    void adminUiIsServedWithSpaFallbackAndSecurityHeaders() throws Exception {
+        // src/test/resources/static stands in for the built UI that the Dockerfile copies in.
+        // "/" is Spring Boot's welcome page: a forward to index.html (MockMvc does not follow forwards).
+        mvc.perform(get("/")).andExpect(status().isOk()).andExpect(forwardedUrl("index.html"));
+        for (String path : new String[] {"/apps/1", "/audit", "/login"}) {
+            mvc.perform(get(path)).andExpect(status().isOk())
+                    .andExpect(content().string(org.hamcrest.Matchers.containsString("Vault Manager test UI")))
+                    .andExpect(header().string("Cache-Control", "no-cache"))
+                    .andExpect(header().string("X-Frame-Options", "DENY"))
+                    .andExpect(header().exists("Content-Security-Policy"));
+        }
+        mvc.perform(get("/assets/app-test.js")).andExpect(status().isOk())
+                .andExpect(header().string("Cache-Control", org.hamcrest.Matchers.containsString("immutable")));
+        mvc.perform(get("/assets/missing.js")).andExpect(status().isNotFound());
+        mvc.perform(get("/favicon-missing.ico")).andExpect(status().isNotFound());
+        // API paths never fall back to the UI.
+        mvc.perform(get("/api/admin/nope")).andExpect(status().isUnauthorized());
+        mvc.perform(get("/api/admin/nope").header("Authorization", login())).andExpect(status().isNotFound());
+    }
+
+    @Test
     void wrongAdminPasswordIsRejected() throws Exception {
         mvc.perform(post("/api/auth/login").contentType(MediaType.APPLICATION_JSON)
                         .content(loginBody("admin", "nope")))

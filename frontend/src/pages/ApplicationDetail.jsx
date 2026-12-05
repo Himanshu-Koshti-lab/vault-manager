@@ -5,8 +5,9 @@ import Modal from '../components/Modal'
 import SecretInput from '../components/SecretInput'
 import { ENVS } from './Applications'
 
-// Address consumer services use to reach the vault API (not the admin UI's own address).
-const VAULT_URL = import.meta.env.VITE_PUBLIC_VAULT_URL || 'http://localhost:8080'
+// Address consumer services use to reach the vault API. The backend serves the UI too, so by default that
+// is the UI's own origin; set VITE_PUBLIC_VAULT_URL at build time when services use another address.
+const VAULT_URL = import.meta.env.VITE_PUBLIC_VAULT_URL || window.location.origin
 
 export default function ApplicationDetail() {
   const { appId } = useParams()

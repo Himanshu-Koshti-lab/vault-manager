@@ -1,17 +1,30 @@
 # syntax=docker/dockerfile:1
-# Vault Manager backend (REST API) on PORT (default 8080).
-#   docker build -t vault-manager-backend:1.4.0 backend
+# Vault Manager: one image. The Spring Boot backend serves the REST API and the built admin UI on PORT
+# (default 8080), on the same origin, so no CORS settings are needed.
+#   docker build -t vault-manager:1.4.0 .
 # All secrets (VAULT_MASTER_KEY, VAULT_JWT_SECRET, VAULT_ADMIN_PASSWORD, VAULT_DB_PASSWORD) come from the
 # environment at run time. The defaults in application.yml are dummy values for local development only.
 
-# ---- build (tests need Docker for Testcontainers; run them in CI, not here) ----
+# ---- UI ----
+FROM node:24-alpine AS ui
+WORKDIR /src/frontend
+COPY frontend/package.json frontend/package-lock.json ./
+RUN --mount=type=cache,target=/root/.npm npm ci
+COPY frontend ./
+# Optional: the vault URL shown in the "Use from a backend" snippet. Empty = the UI's own origin.
+ARG VITE_PUBLIC_VAULT_URL=
+ENV VITE_PUBLIC_VAULT_URL=${VITE_PUBLIC_VAULT_URL}
+RUN npm run build
+
+# ---- backend jar with the UI in classpath:/static (tests need Docker for Testcontainers; run them in CI) ----
 FROM eclipse-temurin:21-jdk AS build
 WORKDIR /src
-COPY mvnw ./
-COPY .mvn ./.mvn
-COPY pom.xml ./
+COPY backend/mvnw ./
+COPY backend/.mvn ./.mvn
+COPY backend/pom.xml ./
 RUN --mount=type=cache,target=/root/.m2 chmod +x mvnw && ./mvnw -B -q dependency:go-offline
-COPY src ./src
+COPY backend/src/main ./src/main
+COPY --from=ui /src/frontend/dist ./src/main/resources/static
 RUN --mount=type=cache,target=/root/.m2 ./mvnw -B -q -DskipTests package \
  && cp target/vault-manager-*.jar /app.jar \
  && mkdir /layers && cd /layers && java -Djarmode=tools -jar /app.jar extract --layers --launcher --destination .

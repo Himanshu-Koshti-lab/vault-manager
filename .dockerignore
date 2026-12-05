@@ -1,0 +1,25 @@
+# Keep the build context small and free of secrets, keys and local data.
+.git
+.claude
+certs
+.run
+*.pem
+*.key
+*.p12
+*.jks
+.env
+.env.*
+**/node_modules
+**/target
+frontend/dist
+backend/data
+*.mv.db
+*.trace.db
+*.log
+.idea
+.vscode
+docs
+scripts
+Dockerfile
+.dockerignore
+docker-compose.yml
