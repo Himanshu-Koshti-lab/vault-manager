@@ -6,7 +6,7 @@
 
 KIND_CLUSTER ?= learn
 NS           := vault-manager
-VERSION      := 1.4.0
+VERSION      := 1.5.0
 IMAGE        := vault-manager:$(VERSION)
 LOCAL_PORT   ?= 8103
 
