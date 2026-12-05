@@ -147,7 +147,7 @@ To use an existing PostgreSQL server instead, set `VAULT_DB_URL`, `VAULT_DB_USER
 ```bash
 cd backend
 ./mvnw spring-boot:run
-# or: ./mvnw package && java -jar target/vault-manager-1.5.0.jar
+# or: ./mvnw package && java -jar target/vault-manager-1.6.0.jar
 ```
 
 The backend starts on **http://localhost:8080**. On startup, Flyway creates or upgrades the database
@@ -400,6 +400,12 @@ The vault uses **PostgreSQL** (tested with 17). The schema is managed by **Flywa
 The database user needs permission to create tables in its schema. Flyway records what it has applied
 in the `flyway_schema_history` table.
 
+**Where the database lives:** in Kubernetes, Vault Manager uses a PostgreSQL database from
+[PGaas](https://github.com/Himanshu-Koshti-lab/PGaas), `vault-manager-dev-host-request-db`, delivered by
+pgaas-agent ([Kubernetes (kind)](#kubernetes-kind), [flow charts](docs/database.md)). For local development it
+keeps its own PostgreSQL in Docker (`docker compose up -d`, port 5434) with dummy keys, so the cluster's master key
+never leaves the cluster.
+
 Connect to the local database:
 
 ```bash
@@ -426,7 +432,7 @@ needed. Client-side routes such as `/apps/3` get `index.html`. UI pages get a Co
 `X-Frame-Options: DENY` and HSTS; hashed assets are cached for a year and `index.html` is always revalidated.
 
 ```bash
-docker build -t vault-manager:1.5.0 .
+docker build -t vault-manager:1.6.0 .
 docker compose --profile app up -d --build   # PostgreSQL + Vault Manager → http://localhost:8080
 ```
 
@@ -461,27 +467,48 @@ What a Kubernetes deployment needs from the image:
 
 ### Kubernetes (kind)
 
-`deploy/` holds plain Kubernetes manifests that run Vault Manager and its PostgreSQL in a local
-[kind](https://kind.sigs.k8s.io/) cluster (default name `learn`, see `KIND_CLUSTER` in the `Makefile`).
+`deploy/` holds plain Kubernetes manifests that run Vault Manager in a local [kind](https://kind.sigs.k8s.io/)
+cluster (default name `learn`, see `KIND_CLUSTER` in the `Makefile`). Its database comes from
+**[PGaas](https://github.com/Himanshu-Koshti-lab/PGaas)** in the same cluster ([flow charts](docs/database.md)):
+
+1. PGaas's [`registry/databases.json`](https://github.com/Himanshu-Koshti-lab/PGaas/blob/main/registry/databases.json)
+   lists `vault-manager/dev`, with the address of the agent below.
+2. A PGaas admin issues the app token (PGaas → **Registry** → **issue token**). Store it once with
+   `make pgaas-token`; it asks for the token and does not echo it.
+3. [pgaas-agent](https://github.com/Himanshu-Koshti-lab/PGaas/tree/main/agent) asks PGaas for the database.
+   PGaas creates `vault-manager-dev-host-request-db` and sends the credentials to the agent, which checks their
+   signature and writes them to the Secret `vault-manager-db`.
+4. Vault Manager reads `VAULT_DB_URL`, `VAULT_DB_USER` and `VAULT_DB_PASSWORD` from that Secret. The pods wait
+   until it exists; then Flyway creates or checks the schema.
 
 ```bash
-make deploy           # build image → kind load → create secrets → kubectl apply → wait for rollout
+make pgaas-token      # once: the app token from a PGaas admin
+make deploy           # build image → kind load → create secrets → kubectl apply → wait for the agent and the app
 make port-forward     # → http://localhost:8103, user admin
 make admin-password   # the generated admin password
-make status           # pods, services, volumes
-make undeploy         # deletes the vault-manager namespace, data included
+make status           # pods, services, and which database was delivered
+make undeploy         # deletes the vault-manager namespace (the database stays in PGaas)
 ```
+
+`make deploy` needs PGaas running in the cluster and the `pgaas-agent` image (`make agent-image` in the PGaas
+repo). If Vault Manager does not start, `kubectl -n vault-manager logs deploy/vault-manager-pgaas-agent` says why.
 
 | File | What it creates |
 |---|---|
 | `deploy/00-namespace.yaml` | the `vault-manager` namespace that holds everything below |
-| `deploy/10-postgres.yaml` | PostgreSQL 17: a StatefulSet with its own 1 Gi volume, behind the headless Service `postgres` |
-| `deploy/20-app.yaml` | Vault Manager: ConfigMap `vault-manager-config`, Service `vault-manager`, and a Deployment with 2 replicas spread over nodes (an init container waits for PostgreSQL first) |
+| `deploy/20-app.yaml` | Vault Manager: ConfigMap `vault-manager-config`, Service `vault-manager`, and a Deployment with 2 replicas spread over nodes, reading its database from `vault-manager-db` |
+| `deploy/30-pgaas-agent.yaml` | pgaas-agent: its ServiceAccount, a Role that may write only `vault-manager-db`, its Service (the registry address) and Deployment |
 
 `make secrets` (run by `make deploy`) creates the Secret `vault-manager-secrets` once, with a random master key,
-JWT secret, admin password and database password. It is never regenerated, because a new master key could not
-decrypt the secrets already stored. Keep a copy of `VAULT_MASTER_KEY` outside the cluster if the data matters.
-The kind setup seeds the demo application and leaves `VAULT_REQUIRE_HTTPS` off, because port-forward is plain HTTP.
+JWT secret and admin password. It is never regenerated, because a new master key could not decrypt the secrets
+already stored. **The master key stays in this namespace, not in PGaas:** the database holds only ciphertext and
+hashes, so PGaas admins who can open the database still cannot read a secret. Keep a copy of `VAULT_MASTER_KEY`
+outside the cluster if the data matters. The kind setup seeds the demo application and leaves
+`VAULT_REQUIRE_HTTPS` off, because port-forward is plain HTTP.
+
+**Upgrading from 1.5.0:** earlier versions ran their own PostgreSQL in the namespace. 1.6.0 starts with an empty
+database in PGaas, and the old data is not carried over. Remove the old PostgreSQL and its volume:
+`kubectl -n vault-manager delete statefulset postgres service postgres pvc data-postgres-0`.
 
 ---
 
@@ -494,7 +521,8 @@ This project is a working reference implementation. Before you trust it with rea
 - [ ] Serve over **HTTPS only**, and set `VAULT_REQUIRE_HTTPS=true`. Follow the AWS or own-server guide in
       [docs/encryption-and-https.md](docs/encryption-and-https.md) and its verification checklist.
 - [ ] Use a managed or replicated PostgreSQL with backups, TLS (`sslmode=verify-full`) and a strong, unique
-      database password. The backups contain only ciphertext and hashes, but keep them private anyway.
+      database password. In kind that is PGaas, which generates the password and delivers it signed; add backups
+      and TLS there before real use. The backups contain only ciphertext and hashes, but keep them private anyway.
 - [ ] Keep the master key in a KMS or HSM, or at least separate from the database.
 - [ ] Change the admin password after the first login (Account page).
 - [ ] Add rate limiting on `/api/auth/login` and `/api/v1/**` at the load balancer, WAF or nginx. The
