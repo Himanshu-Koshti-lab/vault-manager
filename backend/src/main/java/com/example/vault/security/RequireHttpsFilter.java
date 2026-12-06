@@ -27,6 +27,17 @@ public class RequireHttpsFilter extends OncePerRequestFilter {
     public static final Set<String> HEALTH_PATHS =
             Set.of("/actuator/health", "/actuator/health/liveness", "/actuator/health/readiness");
 
+    /**
+     * Prometheus metrics, read over plain HTTP by the monitoring stack inside the cluster: counters and timings
+     * only, no secrets, no request data.
+     */
+    public static final String METRICS_PATH = "/actuator/prometheus";
+
+    /** Everything that may answer over plain HTTP (and without a login). */
+    public static final Set<String> PLAIN_HTTP_PATHS =
+            java.util.stream.Stream.concat(HEALTH_PATHS.stream(), java.util.stream.Stream.of(METRICS_PATH))
+                    .collect(java.util.stream.Collectors.toUnmodifiableSet());
+
     private final ObjectMapper mapper;
 
     public RequireHttpsFilter(ObjectMapper mapper) {
@@ -35,7 +46,7 @@ public class RequireHttpsFilter extends OncePerRequestFilter {
 
     @Override
     protected boolean shouldNotFilter(HttpServletRequest request) {
-        return HEALTH_PATHS.contains(request.getRequestURI());
+        return PLAIN_HTTP_PATHS.contains(request.getRequestURI());
     }
 
     @Override

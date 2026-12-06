@@ -21,6 +21,8 @@ import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.
 
 @SpringBootTest
 @AutoConfigureMockMvc
+// Spring Boot turns metrics exporters off in tests; /actuator/prometheus is tested here.
+@org.springframework.boot.test.autoconfigure.actuate.observability.AutoConfigureObservability(tracing = false)
 @Import(TestcontainersConfig.class)
 class VaultFlowTest {
     @Autowired MockMvc mvc;
@@ -44,6 +46,15 @@ class VaultFlowTest {
         mvc.perform(get("/actuator/health")).andExpect(status().isOk());
         mvc.perform(get("/actuator/health/liveness")).andExpect(status().isOk()).andExpect(jsonPath("$.status").value("UP"));
         mvc.perform(get("/actuator/health/readiness")).andExpect(status().isOk()).andExpect(jsonPath("$.status").value("UP"));
+    }
+
+    @Test
+    void prometheusMetricsAreOpenOverHttpButNothingElseIs() throws Exception {
+        // Plain HTTP (MockMvc's default), no login: what the monitoring stack's Prometheus sends.
+        mvc.perform(get("/actuator/prometheus")).andExpect(status().isOk())
+                .andExpect(content().string(org.hamcrest.Matchers.containsString("jvm_memory_used_bytes")));
+        mvc.perform(get("/actuator/env")).andExpect(status().is4xxClientError());
+        mvc.perform(get("/actuator/metrics")).andExpect(status().is4xxClientError());
     }
 
     @Test

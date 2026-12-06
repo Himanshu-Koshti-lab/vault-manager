@@ -45,6 +45,11 @@ class RequireHttpsFilterTest {
     }
 
     @Test
+    void prometheusMetricsAreReachableOverHttp() throws Exception {
+        assertThat(run("/actuator/prometheus", false).getStatus()).isEqualTo(200);
+    }
+
+    @Test
     void otherActuatorPathsStillNeedHttps() throws Exception {
         assertThat(run("/actuator/health/db", false).getStatus()).isEqualTo(403);
     }

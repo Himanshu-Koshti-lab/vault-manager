@@ -42,6 +42,11 @@ spec:
   template:
     metadata:
       labels: {app.kubernetes.io/name: vault-manager, app.kubernetes.io/part-of: vault-manager}
+      annotations:
+        # Read by the monitoring stack's Prometheus (monitoring-infrastructure, in infra-dev).
+        prometheus.io/scrape: "true"
+        prometheus.io/port: "8080"
+        prometheus.io/path: /actuator/prometheus
     spec:
       # No Docker-link style env vars (VAULT_MANAGER_PORT=tcp://..., POSTGRES_PORT=...) for every Service:
       # they can clash with app settings, and Services are found by DNS anyway.
