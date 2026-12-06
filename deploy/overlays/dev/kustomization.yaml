@@ -20,3 +20,9 @@ patches:
                 env:
                   - {name: PGAAS_ENV, value: dev}
                   - {name: PGAAS_URL, value: "http://pgaas.infra-dev.svc.cluster.local:8090"}
+  # dev and qa run one replica to save memory; prod keeps two (failover is tested there).
+  - target: {kind: Deployment, name: vault-manager}
+    patch: |-
+      - op: replace
+        path: /spec/replicas
+        value: 1

@@ -39,8 +39,10 @@ COPY --from=build /layers/dependencies/ ./
 COPY --from=build /layers/spring-boot-loader/ ./
 COPY --from=build /layers/snapshot-dependencies/ ./
 COPY --from=build /layers/application/ ./
+# JVM: heap at most 60% of the memory limit; the serial GC and the C1 compiler only (TieredStopAtLevel=1)
+# suit a small, mostly idle service: far less memory and a faster start. Small thread stacks (-Xss512k).
 ENV PORT=8080 \
-    JAVA_TOOL_OPTIONS="-XX:MaxRAMPercentage=75 -XX:+ExitOnOutOfMemoryError"
+    JAVA_TOOL_OPTIONS="-XX:MaxRAMPercentage=60 -XX:+ExitOnOutOfMemoryError -XX:+UseSerialGC -XX:TieredStopAtLevel=1 -Xss512k"
 # Numeric UID so Kubernetes runAsNonRoot can verify it.
 USER 10001
 EXPOSE 8080
