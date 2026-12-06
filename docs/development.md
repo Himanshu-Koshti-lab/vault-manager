@@ -75,5 +75,5 @@ To open the local database: `docker exec -it vault-manager-postgres psql -U vaul
 
 1. **Feature PR.** If the UI changed, retake the screenshots in `docs/screenshots/` (dummy values only).
 2. **Version-bump PR.** Change the version in `backend/pom.xml`, `frontend/package.json` and its lock file,
-   `Dockerfile`, `Makefile`, `deploy/20-app.yaml`, `docs/getting-started.md` and `docs/deployment.md`.
+   `Dockerfile`, `Makefile`, `deploy/base/app.yaml`, `docs/getting-started.md` and `docs/deployment.md`.
 3. After the merge: `git tag -a vX.Y.Z -m "vX.Y.Z: <summary>"`, push the tag, `gh release create vX.Y.Z`, then `make deploy`.

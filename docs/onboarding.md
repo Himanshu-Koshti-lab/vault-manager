@@ -114,7 +114,7 @@ Which `VAULT_URL` to use:
 | Where the service runs | `VAULT_URL` |
 |---|---|
 | Local development | `http://localhost:8080` (or `https://localhost:8443` with `scripts/vault.sh start --https`) |
-| Same Kubernetes cluster as the vault (`deploy/`) | `http://vault-manager.vault-manager.svc:8080` |
+| Same Kubernetes cluster as the vault (`deploy/`) | `http://vault-manager.infra-dev.svc:8080` (namespace `infra-<env>`) |
 | Anywhere else | The vault's public `https://` URL |
 
 The credential decides the application **and** the environment. A `…-dev-…` credential can only

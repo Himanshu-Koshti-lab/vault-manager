@@ -14,5 +14,5 @@ Common problems, by symptom. Consumer-side problems are in
 | `400 TRANSPORT_DECRYPT_FAILED` from your own script | Target string or OAEP settings don't match | Use the exact target format ([protocol](encryption-and-https.md#protocol-scheme-rsa-oaep-256a256gcm)) and RSA-OAEP with **SHA-256 for both the hash and MGF1** |
 | `PKIX path building failed` in a Java consumer | Vault certificate signed by a CA the JVM doesn't trust | Import the CA ([trusting an internal CA](encryption-and-https.md#consumer-applications-and-https)). Don't turn off verification |
 | Backend fails at startup with the `tls` profile | Wrong certificate or key path, or unreadable file | Check `VAULT_TLS_CERT` and `VAULT_TLS_KEY` and the file permissions for the service user |
-| `make deploy` waits and Vault Manager never starts | The database hasn't been delivered yet | `kubectl -n vault-manager logs deploy/vault-manager-pgaas-agent` ([database.md](database.md#troubleshooting)) |
+| `make deploy` waits and Vault Manager never starts | The database hasn't been delivered yet | `kubectl -n infra-dev logs deploy/vault-manager-pgaas-agent` ([database.md](database.md#troubleshooting)) |
 | Tests fail at startup | Docker isn't running; Testcontainers needs it | Start Docker, then `./mvnw test` |

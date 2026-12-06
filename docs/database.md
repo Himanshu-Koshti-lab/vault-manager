@@ -7,7 +7,7 @@ PostgreSQL that earlier versions ran in the namespace is not carried over. It ge
 PGaas's [docs/database-setup.md](https://github.com/Himanshu-Koshti-lab/PGaas/blob/main/docs/database-setup.md).
 
 **No app code changed.** The agent's Secret has `SPRING_DATASOURCE_URL`, `_USERNAME` and `_PASSWORD`;
-`deploy/20-app.yaml` maps them to the `VAULT_DB_*` variables the app already reads.
+`deploy/base/app.yaml` maps them to the `VAULT_DB_*` variables the app already reads.
 
 **Local development stays separate:** `docker compose up -d` runs a PostgreSQL on port 5434 with dummy keys. A
 local run could not decrypt the cluster's secrets without the cluster's master key, and that key should not leave
@@ -62,7 +62,7 @@ sequenceDiagram
 ## Troubleshooting
 
 ```bash
-kubectl -n vault-manager logs deploy/vault-manager-pgaas-agent
+kubectl -n infra-dev logs deploy/vault-manager-pgaas-agent
 make status        # ends with "database: vault-manager-dev-host-request-db" once delivered
 ```
 

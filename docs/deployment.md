@@ -51,7 +51,9 @@ origin to `VAULT_CORS_ORIGINS`.
 ## kind
 
 `deploy/` runs Vault Manager in a local [kind](https://kind.sigs.k8s.io/) cluster (`KIND_CLUSTER`, default `learn`).
-Its database comes from PGaas in the same cluster: see [database.md](database.md) for the setup and the flow.
+It goes into the namespace `infra-<env>`, shared with PGaas and the other infra apps. `ENV` picks the environment,
+default `dev`: `make deploy ENV=dev`. Its database comes from the PGaas of the same environment: see
+[database.md](database.md) for the setup and the flow.
 
 | Command | Does |
 |---|---|
@@ -60,15 +62,16 @@ Its database comes from PGaas in the same cluster: see [database.md](database.md
 | `make port-forward` | Serve the vault at http://localhost:8103 |
 | `make admin-password` | Print the generated admin password |
 | `make status` | Show pods, services, and which database was delivered |
-| `make undeploy` | Delete the `vault-manager` namespace. The database stays in PGaas |
+| `make undeploy` | Delete Vault Manager, its keys and its token. The shared namespace and the database in PGaas stay |
 
 `make deploy` needs PGaas running in the cluster, and the `pgaas-agent` image (`make agent-image` in the PGaas repo).
 
 | File | Creates |
 |---|---|
-| `deploy/00-namespace.yaml` | The `vault-manager` namespace |
-| `deploy/20-app.yaml` | ConfigMap `vault-manager-config`, Service `vault-manager`, and a Deployment with 2 replicas spread over nodes, reading its database from `vault-manager-db` |
-| `deploy/30-pgaas-agent.yaml` | pgaas-agent: its ServiceAccount, a Role that may write only `vault-manager-db`, its Service (the registry address) and Deployment |
+| `deploy/base/` | What runs in every environment, without a namespace ([Kustomize](https://kubectl.docs.kubernetes.io/references/kustomize/), built into `kubectl`) |
+| `deploy/overlays/dev/` | The dev environment: the namespace `infra-dev` (labels `group: infra`, `env: dev`), and the PGaas address and environment pgaas-agent uses. `kubectl kustomize deploy/overlays/dev` shows the result |
+| `deploy/base/app.yaml` | ConfigMap `vault-manager-config`, Service `vault-manager`, and a Deployment with 2 replicas spread over nodes, reading its database from `vault-manager-db` |
+| `deploy/base/pgaas-agent.yaml` | pgaas-agent: its ServiceAccount, a Role that may write only `vault-manager-db`, its Service (the registry address) and Deployment |
 
 **Secrets.** `make secrets` (run by `make deploy`) creates the Secret `vault-manager-secrets` once, with a random
 master key, JWT secret and admin password. It never regenerates it, because a new master key couldn't decrypt the
@@ -76,8 +79,8 @@ secrets already stored. Keep a copy of `VAULT_MASTER_KEY` outside the cluster if
 
 The kind setup seeds the demo application, and leaves `VAULT_REQUIRE_HTTPS` off because port-forward is plain HTTP.
 
-**Upgrading from 1.5.0:** earlier versions ran their own PostgreSQL in the namespace. 1.6.0 starts with an empty
-database in PGaas, and the old data isn't carried over. Remove the old PostgreSQL and its volume:
-`kubectl -n vault-manager delete statefulset postgres service postgres pvc data-postgres-0`.
+**Moving from the `vault-manager` namespace:** versions up to 1.6.0 ran in their own namespace. In `infra-dev`
+Vault Manager starts fresh, with a new master key and an empty database from the new PGaas; nothing is carried over.
+Remove the old one with `kubectl delete namespace vault-manager`.
 
 *See also:* [production.md](production.md) · [database.md](database.md)
