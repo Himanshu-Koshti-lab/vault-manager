@@ -14,7 +14,7 @@ on port 8080, on the same origin, so no CORS settings are needed.
 - Hashed assets are cached for a year, and `index.html` is always revalidated.
 
 ```bash
-docker build -t vault-manager:1.6.0 .
+docker build -t vault-manager:1.7.0 .
 docker compose --profile app up -d --build   # PostgreSQL + Vault Manager → http://localhost:8080
 ```
 
