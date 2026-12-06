@@ -37,7 +37,7 @@ origin to `VAULT_CORS_ORIGINS`.
 | **Secrets** | `VAULT_MASTER_KEY`, `VAULT_JWT_SECRET`, `VAULT_ADMIN_PASSWORD` and `VAULT_DB_PASSWORD`, from a Secret |
 | **Settings** | `VAULT_DB_URL`, `VAULT_SEED_DEMO=false`, `VAULT_REQUIRE_HTTPS=true` |
 | **Build arg** (optional) | `VITE_PUBLIC_VAULT_URL`, if services reach the vault at a different address from the UI |
-| **Memory** | The JVM sizes its heap to 75 % of the memory limit, so set one |
+| **Memory** | The JVM sizes its heap to 60 % of the memory limit, so set one (512 Mi here). The image also uses the serial GC, the C1 compiler only and 512 KiB thread stacks (`JAVA_TOOL_OPTIONS` in the `Dockerfile`): about 250–350 MiB in use |
 
 - **TLS:** terminate it at the Ingress. The backend trusts `X-Forwarded-Proto` from private-network addresses, which
   include the Ingress controller's pod IP, so `VAULT_REQUIRE_HTTPS=true` works behind it. With that on, the UI is
@@ -70,7 +70,7 @@ default `dev`: `make deploy ENV=dev`. Its database comes from the PGaas of the s
 |---|---|
 | `deploy/base/` | What runs in every environment, without a namespace ([Kustomize](https://kubectl.docs.kubernetes.io/references/kustomize/), built into `kubectl`) |
 | `deploy/overlays/<env>/` | `dev`, `qa`, `prod`: the namespace `infra-<env>` (labels `group: infra`, `env: <env>`), and the PGaas of that environment for pgaas-agent; one replica in qa, no demo application in prod. Each overlay's `namespace.yaml` also holds the namespace's shared objects, identical in every repo of the group: the NetworkPolicy `allow-same-environment` (only pods of namespaces with the same `env` label may connect, so dev never reaches qa or prod), a ResourceQuota and container defaults (LimitRange). `make port-forward` serves dev on 8103, qa on 8203, prod on 8303 |
-| `deploy/base/app.yaml` | ConfigMap `vault-manager-config`, Service `vault-manager`, and a Deployment with 2 replicas spread over nodes, reading its database from `vault-manager-db` |
+| `deploy/base/app.yaml` | ConfigMap `vault-manager-config`, Service `vault-manager`, and a Deployment with 2 replicas (1 in dev and qa, by the overlay) spread over nodes, reading its database from `vault-manager-db` |
 | `deploy/base/pgaas-agent.yaml` | pgaas-agent: its ServiceAccount, a Role that may write only `vault-manager-db`, its Service (the registry address) and Deployment |
 
 **Secrets.** `make secrets` (run by `make deploy`) creates the Secret `vault-manager-secrets` once, with a random
