@@ -1,7 +1,7 @@
 # syntax=docker/dockerfile:1
 # Vault Manager: one image. The Spring Boot backend serves the REST API and the built admin UI on PORT
 # (default 8080), on the same origin, so no CORS settings are needed.
-#   docker build -t vault-manager:1.7.0 .
+#   docker build -t vault-manager:1.8.0 .
 # All secrets (VAULT_MASTER_KEY, VAULT_JWT_SECRET, VAULT_ADMIN_PASSWORD, VAULT_DB_PASSWORD) come from the
 # environment at run time. The defaults in application.yml are dummy values for local development only.
 
