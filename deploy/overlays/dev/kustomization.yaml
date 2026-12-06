@@ -6,7 +6,7 @@ resources:
   - namespace.yaml
   - ../../base
 patches:
-  # pgaas-agent asks the PGaas of the same environment for the registry entry vault-manager/dev.
+  # pgaas-agent asks the PGaas of the same environment (in infra-dev) for the registry entry vault-manager/dev.
   - target: {kind: Deployment, name: vault-manager-pgaas-agent}
     patch: |-
       apiVersion: apps/v1

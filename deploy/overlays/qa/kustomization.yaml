@@ -1,0 +1,28 @@
+# Vault Manager in the qa environment: namespace infra-qa, next to PGaas. Only what differs from deploy/base/ is here.
+apiVersion: kustomize.config.k8s.io/v1beta1
+kind: Kustomization
+namespace: infra-qa
+resources:
+  - namespace.yaml
+  - ../../base
+patches:
+  # pgaas-agent asks the PGaas of the same environment (in infra-qa) for the registry entry vault-manager/qa.
+  - target: {kind: Deployment, name: vault-manager-pgaas-agent}
+    patch: |-
+      apiVersion: apps/v1
+      kind: Deployment
+      metadata: {name: vault-manager-pgaas-agent}
+      spec:
+        template:
+          spec:
+            containers:
+              - name: agent
+                env:
+                  - {name: PGAAS_ENV, value: qa}
+                  - {name: PGAAS_URL, value: "http://pgaas.infra-qa.svc.cluster.local:8090"}
+  # qa runs one replica to save memory; dev and prod keep two.
+  - target: {kind: Deployment, name: vault-manager}
+    patch: |-
+      - op: replace
+        path: /spec/replicas
+        value: 1

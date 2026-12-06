@@ -69,7 +69,7 @@ default `dev`: `make deploy ENV=dev`. Its database comes from the PGaas of the s
 | File | Creates |
 |---|---|
 | `deploy/base/` | What runs in every environment, without a namespace ([Kustomize](https://kubectl.docs.kubernetes.io/references/kustomize/), built into `kubectl`) |
-| `deploy/overlays/dev/` | The dev environment: the namespace `infra-dev` (labels `group: infra`, `env: dev`), and the PGaas address and environment pgaas-agent uses. `kubectl kustomize deploy/overlays/dev` shows the result |
+| `deploy/overlays/<env>/` | `dev`, `qa`, `prod`: the namespace `infra-<env>` (labels `group: infra`, `env: <env>`), and the PGaas of that environment for pgaas-agent; one replica in qa, no demo application in prod. Each overlay's `namespace.yaml` also holds the namespace's shared objects, identical in every repo of the group: the NetworkPolicy `allow-same-environment` (only pods of namespaces with the same `env` label may connect, so dev never reaches qa or prod), a ResourceQuota and container defaults (LimitRange). `make port-forward` serves dev on 8103, qa on 8203, prod on 8303 |
 | `deploy/base/app.yaml` | ConfigMap `vault-manager-config`, Service `vault-manager`, and a Deployment with 2 replicas spread over nodes, reading its database from `vault-manager-db` |
 | `deploy/base/pgaas-agent.yaml` | pgaas-agent: its ServiceAccount, a Role that may write only `vault-manager-db`, its Service (the registry address) and Deployment |
 
