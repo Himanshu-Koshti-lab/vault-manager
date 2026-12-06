@@ -43,7 +43,7 @@ issued by a PGaas admin.
 
 ```bash
 make pgaas-token      # once: paste the PGaas app token (it isn't shown)
-make deploy           # build → load into kind → secrets → apply → wait for the database and the app
+make deploy           # build → load into kind (namespace infra-dev) → secrets → apply → wait for the database and the app
 make port-forward     # → http://localhost:8103
 make admin-password   # the generated admin password
 ```

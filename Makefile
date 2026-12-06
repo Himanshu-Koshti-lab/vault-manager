@@ -1,12 +1,15 @@
 # Run Vault Manager in the local kind cluster (see deploy/ and the README's "Kubernetes (kind)" section).
+# ENV picks the environment (default dev): namespace infra-$(ENV), shared with PGaas; manifests deploy/overlays/$(ENV)/.
 #   make pgaas-token      store the app token a PGaas admin issued (once; asks for it, does not echo it)
 #   make deploy           build image → load into kind → create secrets → apply → wait (the database comes from PGaas)
 #   make port-forward     open http://localhost:8103
 #   make admin-password   print the generated admin password
-#   make undeploy         delete the namespace (the database stays in PGaas)
+#   make undeploy         delete Vault Manager and its keys (the shared namespace and the database in PGaas stay)
 
 KIND_CLUSTER ?= learn
-NS           := vault-manager
+ENV          ?= dev
+NS           := infra-$(ENV)
+OVERLAY      := deploy/overlays/$(ENV)
 VERSION      := 1.6.0
 IMAGE        := vault-manager:$(VERSION)
 LOCAL_PORT   ?= 8103
@@ -23,7 +26,7 @@ kind-load: image
 ## Random keys and passwords, created once and never regenerated: a new master key could not decrypt
 ## the secrets already stored. The database password is not here: it comes from PGaas (Secret vault-manager-db).
 secrets:
-	@kubectl apply -f deploy/00-namespace.yaml >/dev/null
+	@kubectl apply -f $(OVERLAY)/namespace.yaml >/dev/null
 	@if kubectl -n $(NS) get secret vault-manager-secrets >/dev/null 2>&1; then echo "secret/vault-manager-secrets exists, keeping it"; else \
 	  kubectl -n $(NS) create secret generic vault-manager-secrets \
 	    --from-literal=VAULT_MASTER_KEY=$$(openssl rand -base64 32) \
@@ -32,8 +35,8 @@ secrets:
 
 ## The token from PGaas → Registry → vault-manager/dev → issue token. pgaas-agent uses it to ask for the database.
 pgaas-token:
-	@kubectl apply -f deploy/00-namespace.yaml >/dev/null
-	@printf "PGaas app token for vault-manager/dev: "; stty -echo 2>/dev/null; read token; stty echo 2>/dev/null; echo; \
+	@kubectl apply -f $(OVERLAY)/namespace.yaml >/dev/null
+	@printf "PGaas app token for vault-manager/$(ENV): "; stty -echo 2>/dev/null; read token; stty echo 2>/dev/null; echo; \
 	  test -n "$$token" || { echo "no token given"; exit 1; }; \
 	  kubectl -n $(NS) create secret generic vault-manager-pgaas-token --from-literal=PGAAS_TOKEN="$$token" \
 	    --dry-run=client -o yaml | kubectl apply -f - >/dev/null && echo "secret/vault-manager-pgaas-token saved"
@@ -41,12 +44,12 @@ pgaas-token:
 
 check-token:
 	@kubectl -n $(NS) get secret vault-manager-pgaas-token >/dev/null 2>&1 || \
-	  { echo "No PGaas app token yet: ask a PGaas admin to issue one for vault-manager/dev, then run: make pgaas-token"; exit 1; }
+	  { echo "No PGaas app token yet: ask a PGaas admin to issue one for vault-manager/$(ENV), then run: make pgaas-token"; exit 1; }
 
 deploy: kind-load secrets check-token
 	@# Same image tag after a rebuild: if it was already running, restart it so the pods pick up the new image.
 	@existed=$$(kubectl -n $(NS) get deploy/vault-manager -o name 2>/dev/null); \
-	  kubectl apply -f deploy/ && \
+	  kubectl apply -k $(OVERLAY) && \
 	  if [ -n "$$existed" ]; then kubectl -n $(NS) rollout restart deploy/vault-manager; fi
 	kubectl -n $(NS) rollout status deploy/vault-manager-pgaas-agent --timeout=120s
 	@# The pods wait for the Secret vault-manager-db, which pgaas-agent writes once PGaas sends the credentials.
@@ -65,5 +68,8 @@ port-forward:
 admin-password:
 	@kubectl -n $(NS) get secret vault-manager-secrets -o jsonpath='{.data.VAULT_ADMIN_PASSWORD}' | base64 -d; echo
 
+## The namespace is shared with the other infra apps, so only Vault Manager's own objects go. Deleting
+## vault-manager-secrets loses the master key: the secrets stored in the database can no longer be decrypted.
 undeploy:
-	kubectl delete namespace $(NS) --ignore-not-found
+	kubectl -n $(NS) delete -k deploy/base --ignore-not-found
+	kubectl -n $(NS) delete secret/vault-manager-secrets secret/vault-manager-pgaas-token secret/vault-manager-db --ignore-not-found
