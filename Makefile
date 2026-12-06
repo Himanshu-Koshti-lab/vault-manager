@@ -10,9 +10,14 @@ KIND_CLUSTER ?= learn
 ENV          ?= dev
 NS           := infra-$(ENV)
 OVERLAY      := deploy/overlays/$(ENV)
+# Stop early on an environment without an overlay (make deploy ENV=stage).
+ifeq ($(wildcard $(OVERLAY)/kustomization.yaml),)
+$(error No overlay for ENV=$(ENV): see deploy/overlays/)
+endif
 VERSION      := 1.6.0
 IMAGE        := vault-manager:$(VERSION)
-LOCAL_PORT   ?= 8103
+# Local ports per environment: dev 8103, qa 8203, prod 8303.
+LOCAL_PORT   ?= $(if $(filter qa,$(ENV)),8203,$(if $(filter prod,$(ENV)),8303,8103))
 SHELL        := /bin/bash
 
 .PHONY: image kind-load secrets pgaas-token check-token deploy status port-forward admin-password undeploy
@@ -55,7 +60,7 @@ deploy: kind-load secrets check-token
 	@# The pods wait for the Secret vault-manager-db, which pgaas-agent writes once PGaas sends the credentials.
 	kubectl -n $(NS) rollout status deploy/vault-manager --timeout=300s || \
 	  { echo "Still waiting for the database: kubectl -n $(NS) logs deploy/vault-manager-pgaas-agent"; exit 1; }
-	@echo "Now: make port-forward  ->  http://localhost:$(LOCAL_PORT)   (user admin, password: make admin-password)"
+	@echo "Now: make port-forward ENV=$(ENV)  ->  http://localhost:$(LOCAL_PORT)   (user admin, password: make admin-password ENV=$(ENV))"
 
 status:
 	kubectl -n $(NS) get pods,svc,pvc -o wide

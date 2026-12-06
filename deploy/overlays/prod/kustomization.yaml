@@ -1,0 +1,28 @@
+# Vault Manager in the prod environment: namespace infra-prod, next to PGaas. Only what differs from deploy/base/ is here.
+apiVersion: kustomize.config.k8s.io/v1beta1
+kind: Kustomization
+namespace: infra-prod
+resources:
+  - namespace.yaml
+  - ../../base
+patches:
+  # pgaas-agent asks the PGaas of the same environment (in infra-prod) for the registry entry vault-manager/prod.
+  - target: {kind: Deployment, name: vault-manager-pgaas-agent}
+    patch: |-
+      apiVersion: apps/v1
+      kind: Deployment
+      metadata: {name: vault-manager-pgaas-agent}
+      spec:
+        template:
+          spec:
+            containers:
+              - name: agent
+                env:
+                  - {name: PGAAS_ENV, value: prod}
+                  - {name: PGAAS_URL, value: "http://pgaas.infra-prod.svc.cluster.local:8090"}
+  # No demo application with dummy secrets in prod.
+  - target: {kind: ConfigMap, name: vault-manager-config}
+    patch: |-
+      - op: replace
+        path: /data/VAULT_SEED_DEMO
+        value: "false"
