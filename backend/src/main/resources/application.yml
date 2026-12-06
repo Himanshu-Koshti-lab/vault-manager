@@ -30,7 +30,13 @@ management:
   endpoints:
     web:
       exposure:
-        include: health
+        # prometheus: read by the monitoring stack, over plain HTTP like health (no secrets in it).
+        include: health,prometheus
+  metrics:
+    distribution:
+      # Latency percentiles (p95) in Grafana.
+      percentiles-histogram:
+        http.server.requests: true
   endpoint:
     health:
       # /actuator/health/liveness and /readiness for Kubernetes probes (on by default only inside a cluster).

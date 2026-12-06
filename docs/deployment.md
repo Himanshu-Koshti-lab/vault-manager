@@ -84,3 +84,11 @@ Vault Manager starts fresh, with a new master key and an empty database from the
 Remove the old one with `kubectl delete namespace vault-manager`.
 
 *See also:* [production.md](production.md) · [database.md](database.md)
+
+## Monitoring
+
+The monitoring stack (monitoring-infrastructure, one instance in `infra-dev`) reads `/actuator/prometheus` on port 8080 in every
+environment: the pod template's `prometheus.io/*` annotations opt in, and each namespace's NetworkPolicy
+`allow-monitoring` lets only that Prometheus in. The endpoint needs no login and holds counters and timings only.
+Like the health checks it answers over plain HTTP; every other path still needs HTTPS. Logs (stdout) and container CPU/memory are collected without any setting. In Grafana: dashboard *Kubernetes
+apps*, app `vault-manager`.
