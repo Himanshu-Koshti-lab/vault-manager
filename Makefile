@@ -14,7 +14,7 @@ OVERLAY      := deploy/overlays/$(ENV)
 ifeq ($(wildcard $(OVERLAY)/kustomization.yaml),)
 $(error No overlay for ENV=$(ENV): see deploy/overlays/)
 endif
-VERSION      := 1.7.0
+VERSION      := 1.8.0
 IMAGE        := vault-manager:$(VERSION)
 # Local ports per environment: dev 8103, qa 8203, prod 8303.
 LOCAL_PORT   ?= $(if $(filter qa,$(ENV)),8203,$(if $(filter prod,$(ENV)),8303,8103))

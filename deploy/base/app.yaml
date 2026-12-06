@@ -67,7 +67,7 @@ spec:
                   matchLabels: {app.kubernetes.io/name: vault-manager}
       containers:
         - name: vault-manager
-          image: vault-manager:1.7.0
+          image: vault-manager:1.8.0
           imagePullPolicy: IfNotPresent   # loaded into kind by `make deploy`, not pulled from a registry
           ports:
             - name: http
