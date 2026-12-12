@@ -6,17 +6,17 @@ resources:
   - namespace.yaml
   - ../../base
 patches:
-  # pgaas-agent asks the PGaas of the same environment (in infra-dev) for the registry entry vault-manager/dev.
-  - target: {kind: Deployment, name: vault-manager-pgaas-agent}
+  # The pgaas-agent sidecar asks the PGaas of the same environment (in infra-dev) for the registry entry vault-manager/dev.
+  - target: {kind: Deployment, name: vault-manager}
     patch: |-
       apiVersion: apps/v1
       kind: Deployment
-      metadata: {name: vault-manager-pgaas-agent}
+      metadata: {name: vault-manager}
       spec:
         template:
           spec:
-            containers:
-              - name: agent
+            initContainers:
+              - name: pgaas-agent
                 env:
                   - {name: PGAAS_ENV, value: dev}
                   - {name: PGAAS_URL, value: "http://pgaas.infra-dev.svc.cluster.local:8090"}

@@ -13,6 +13,24 @@ PGaas's [docs/database-setup.md](https://github.com/Himanshu-Koshti-lab/PGaas/bl
 local run could not decrypt the cluster's secrets without the cluster's master key, and that key should not leave
 the cluster.
 
+## pgaas-agent as a sidecar
+
+pgaas-agent runs **in Vault Manager's pod**, as a native sidecar (an init container with `restartPolicy: Always`), not as a
+Deployment of its own. It starts first; on the very first start Vault Manager waits for the Secret `vault-manager-db` that the agent
+writes once PGaas delivers. Every Vault Manager pod has its own agent; any of them can receive the delivery, and the
+credentials stay the same when an agent asks again.
+
+- **Only the agent has a Kubernetes token.** The pod runs as the ServiceAccount `vault-manager-pgaas-agent` with
+  `automountServiceAccountToken: false`; the projected volume `agent-sa` (token, CA, namespace) is mounted into the
+  agent container alone.
+- **The registry address did not change.** The Service `vault-manager-pgaas-agent` selects the Vault Manager pods and forwards its port
+  8080 to the sidecar's port 9080 (not 8080: the agent shares the pod's network with the app), so
+  `http://vault-manager-pgaas-agent.infra-dev.svc.cluster.local:8080` still works.
+- **The Service also routes to pods that are not Ready yet** (`publishNotReadyAddresses`). A pod is Ready only when
+  the app is, and the app needs the Secret first: without this a first install could never receive the delivery.
+- Logs: `kubectl -n infra-dev logs deploy/vault-manager -c pgaas-agent`.
+
+
 ## Setting it up (once)
 
 ```mermaid
@@ -62,7 +80,7 @@ sequenceDiagram
 ## Troubleshooting
 
 ```bash
-kubectl -n infra-dev logs deploy/vault-manager-pgaas-agent
+kubectl -n infra-dev logs deploy/vault-manager -c pgaas-agent
 make status        # ends with "database: vault-manager-dev-host-request-db" once delivered
 ```
 
