@@ -16,8 +16,8 @@ $(error No overlay for ENV=$(ENV): see deploy/overlays/)
 endif
 VERSION      := 1.8.0
 IMAGE        := vault-manager:$(VERSION)
-# Local ports per environment: dev 8103, qa 8203, prod 8303.
-LOCAL_PORT   ?= $(if $(filter qa,$(ENV)),8203,$(if $(filter prod,$(ENV)),8303,8103))
+# Local port (dev is the only environment).
+LOCAL_PORT   ?= 8103
 SHELL        := /bin/bash
 
 .PHONY: image kind-load secrets pgaas-token check-token deploy status port-forward admin-password undeploy
