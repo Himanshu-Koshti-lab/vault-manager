@@ -17,6 +17,8 @@ An admin writes the secrets in a web UI, and backend services read them at start
 > ⚠️ Every password, key and credential in this repository is a **dummy value** for local development. Replace them
 > all before real use ([production checklist](docs/production.md)).
 
+See all 6 screenshots on one page: [docs/screenshots.md](docs/screenshots.md).
+
 ## Run it
 
 ### On your machine
