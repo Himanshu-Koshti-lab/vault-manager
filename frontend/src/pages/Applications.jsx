@@ -1,77 +1,99 @@
-import { useEffect, useState } from 'react'
-import { Link } from 'react-router-dom'
+import { useState } from 'react'
+import { useNavigate, useOutletContext } from 'react-router-dom'
 import { api, fmt } from '../api'
 import Modal from '../components/Modal'
+import { ENVS, totalSecrets } from '../envs'
 
-export const ENVS = ['dev', 'qa', 'prod']
-
+/** Overview: totals, then every application with its secrets per environment. */
 export default function Applications() {
-  const [apps, setApps] = useState([])
-  const [error, setError] = useState('')
+  const { apps, appsError, reloadApps } = useOutletContext()
+  const navigate = useNavigate()
   const [showCreate, setShowCreate] = useState(false)
+  const [filter, setFilter] = useState('')
 
-  const load = () => api.listApps().then(setApps).catch((e) => setError(e.message))
-  useEffect(() => { load() }, [])
-
-  const totals = ENVS.reduce((t, e) => {
-    t[e] = apps.reduce((n, a) => n + (a.secretCounts?.[e] ?? 0), 0)
-    return t
-  }, {})
-  const totalSecrets = ENVS.reduce((n, e) => n + totals[e], 0)
-  const maxCount = Math.max(1, ...apps.flatMap((a) => ENVS.map((e) => a.secretCounts?.[e] ?? 0)))
+  const list = apps ?? []
+  const perEnv = Object.fromEntries(ENVS.map((e) => [e, list.reduce((n, a) => n + (a.secretCounts?.[e] ?? 0), 0)]))
+  const all = ENVS.reduce((n, e) => n + perEnv[e], 0)
+  const maxCount = Math.max(1, ...list.flatMap((a) => ENVS.map((e) => a.secretCounts?.[e] ?? 0)))
+  const f = filter.trim().toLowerCase()
+  const shown = list.filter((a) => !f || a.name.includes(f) || (a.description ?? '').toLowerCase().includes(f))
 
   return (
-    <div className="bento">
-      <section className="tile slate hero span-6">
-        <div>
-          <h2>Applications</h2>
-          <p className="muted">Each application has its own secrets and client credentials for dev, qa and prod.</p>
+    <div className="page">
+      <div className="card kpis">
+        <Kpi label="Applications" value={apps ? list.length : '…'} sub="registered" />
+        <Kpi label="Secrets" value={apps ? all : '…'} sub="across all environments" />
+        {ENVS.map((e) => (
+          <Kpi key={e} label={`In ${e}`} value={apps ? perEnv[e] : '…'}
+            sub={<><span className={`meter env-${e}`}><i style={{ width: `${all ? (perEnv[e] / all) * 100 : 0}%` }} /></span>{all ? Math.round((perEnv[e] / all) * 100) : 0}% of secrets</>} />
+        ))}
+      </div>
+
+      <div className="section-head">
+        <h2>Applications <span className="count">{list.length}</span></h2>
+        <div className="toolbar">
+          <input className="search" type="search" placeholder="Filter applications…" value={filter}
+            onChange={(e) => setFilter(e.target.value)} aria-label="Filter applications" />
+          <button className="primary" onClick={() => setShowCreate(true)}>+ New application</button>
         </div>
-        <div className="row">
-          <button className="btn primary" onClick={() => setShowCreate(true)}>+ New application</button>
-        </div>
-      </section>
-      <Stat className="span-2" label="Applications" value={apps.length} hint="registered" />
-      <Stat className="span-2 accent" label="Secrets stored" value={totalSecrets} hint="across all environments" />
-      <Stat className="span-2 oat" label="In prod" value={totals.prod ?? 0} hint={`dev ${totals.dev ?? 0} · qa ${totals.qa ?? 0}`} />
+      </div>
 
-      {error && <div className="alert error span-12">{error}</div>}
+      {appsError && <div className="banner bad">{appsError}</div>}
 
-      {apps.map((a, i) => (
-        <Link to={`/apps/${a.id}`} key={a.id} className={`tile app-card ${i % 5 === 0 ? 'big span-6 row-2' : 'span-3'}`}>
-          <span className="app-icon" aria-hidden="true">{a.name[0]}</span>
-          <h3>{a.name}</h3>
-          <p className="muted grow">{a.description || 'No description'}</p>
-          <div className="env-bars">
-            {ENVS.map((e) => {
-              const n = a.secretCounts?.[e] ?? 0
-              return (
-                <div className="env-bar" key={e}>
-                  <span>{e}</span>
-                  <span className="track"><span className={`fill env-${e}`} style={{ width: `${(n / maxCount) * 100}%` }} /></span>
-                  <span className="right">{n}</span>
-                </div>
-              )
-            })}
-          </div>
-          <small className="muted">Created {fmt(a.createdAt)}</small>
-        </Link>
-      ))}
-      <button className="new-tile span-3" onClick={() => setShowCreate(true)}>
-        <span className="plus">+</span>New application
-      </button>
+      <div className="grid-wrap">
+        <table className="grid">
+          <thead>
+            <tr>
+              <th>Name</th><th>Description</th>
+              {ENVS.map((e) => <th key={e}>{e}</th>)}
+              <th className="right">Total</th><th>Created</th><th />
+            </tr>
+          </thead>
+          <tbody>
+            {!apps && <tr><td colSpan={8} className="empty-row">loading<span className="cursor" /></td></tr>}
+            {apps && shown.length === 0 && (
+              <tr><td colSpan={8} className="empty-row">{f ? 'No application matches this filter.' : 'No applications yet. Create the first one.'}</td></tr>
+            )}
+            {shown.map((a) => (
+              <tr key={a.id} className="clickable" onClick={() => navigate(`/apps/${a.id}`)}>
+                <td>
+                  <span className="name-cell">
+                    <span className="app-glyph" aria-hidden="true">{a.name[0].toUpperCase()}</span>
+                    <b>{a.name}</b>
+                  </span>
+                </td>
+                <td className="muted">{a.description || '—'}</td>
+                {ENVS.map((e) => {
+                  const n = a.secretCounts?.[e] ?? 0
+                  return (
+                    <td key={e}>
+                      <span className="meter-cell"><span className={`meter env-${e}`}><i style={{ width: `${(n / maxCount) * 100}%` }} /></span>{n}</span>
+                    </td>
+                  )
+                })}
+                <td className="right"><b>{totalSecrets(a)}</b></td>
+                <td className="muted">{fmt(a.createdAt)}</td>
+                <td className="right"><span className="row-go">→</span></td>
+              </tr>
+            ))}
+          </tbody>
+        </table>
+      </div>
 
-      {showCreate && <CreateApp onClose={() => setShowCreate(false)} onCreated={() => { setShowCreate(false); load() }} />}
+      {showCreate && (
+        <CreateApp onClose={() => setShowCreate(false)}
+          onCreated={(app) => { setShowCreate(false); reloadApps(); if (app?.id) navigate(`/apps/${app.id}`) }} />
+      )}
     </div>
   )
 }
 
-export function Stat({ className = '', label, value, hint }) {
+export function Kpi({ label, value, sub }) {
   return (
-    <div className={`tile stat ${className}`}>
-      <span className="label">{label}</span>
-      <span className="value">{value}</span>
-      {hint && <span className="hint-line muted">{hint}</span>}
+    <div className="kpi">
+      <span className="kpi-label">{label}</span>
+      <span className="kpi-value">{value}</span>
+      {sub && <span className="kpi-sub">{sub}</span>}
     </div>
   )
 }
@@ -84,8 +106,7 @@ function CreateApp({ onClose, onCreated }) {
   const submit = async (e) => {
     e.preventDefault()
     try {
-      await api.createApp(name.trim(), description.trim())
-      onCreated()
+      onCreated(await api.createApp(name.trim(), description.trim()))
     } catch (err) {
       setError(err.message)
     }
@@ -94,17 +115,17 @@ function CreateApp({ onClose, onCreated }) {
   return (
     <Modal title="New application" onClose={onClose}>
       <form onSubmit={submit} className="form">
-        {error && <div className="alert error">{error}</div>}
-        <label>Name
+        {error && <div className="banner bad">{error}</div>}
+        <label className="field">Name
           <input value={name} onChange={(e) => setName(e.target.value.toLowerCase())} placeholder="payment-service" autoFocus required />
-          <small className="muted">lowercase letters, digits and dashes</small>
+          <small>lowercase letters, digits and dashes</small>
         </label>
-        <label>Description
+        <label className="field">Description
           <input value={description} onChange={(e) => setDescription(e.target.value)} placeholder="Optional" />
         </label>
-        <div className="actions">
-          <button type="button" className="btn ghost" onClick={onClose}>Cancel</button>
-          <button className="btn primary">Create</button>
+        <div className="form-actions">
+          <button type="button" className="ghost" onClick={onClose}>Cancel</button>
+          <button type="submit" className="primary">Create</button>
         </div>
       </form>
     </Modal>

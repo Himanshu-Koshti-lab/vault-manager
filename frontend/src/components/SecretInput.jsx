@@ -15,7 +15,7 @@ export default function SecretInput({ value, onChange, autoFocus, placeholder = 
         <input type="password" value={value} onChange={(e) => onChange(e.target.value)}
           autoFocus={autoFocus} placeholder={placeholder} autoComplete="new-password" />
       )}
-      <button type="button" className="btn ghost small" onClick={() => setShow(!show)}>
+      <button type="button" className="mini" onClick={() => setShow(!show)}>
         {show ? 'Hide' : 'Show typed'}
       </button>
     </div>

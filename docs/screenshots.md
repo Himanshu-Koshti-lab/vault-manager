@@ -8,6 +8,9 @@ All screenshots from the `screenshots/` folder, in file order.
 - [Update secret](#update-secret)
 - [Credential created](#credential-created)
 - [Audit log](#audit-log)
+- [Account](#account)
+- [Applications light](#applications-light)
+- [Secrets prod light collapsed](#secrets-prod-light-collapsed)
 
 ## Login
 
@@ -32,3 +35,15 @@ All screenshots from the `screenshots/` folder, in file order.
 ## Audit log
 
 ![Audit log](screenshots/06-audit-log.png)
+
+## Account
+
+![Account](screenshots/07-account.png)
+
+## Applications light
+
+![Applications light](screenshots/08-applications-light.png)
+
+## Secrets prod light collapsed
+
+![Secrets prod light collapsed](screenshots/09-secrets-prod-light-collapsed.png)

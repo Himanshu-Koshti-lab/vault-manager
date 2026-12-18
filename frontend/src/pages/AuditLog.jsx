@@ -1,7 +1,8 @@
 import { useEffect, useMemo, useState } from 'react'
 import { useSearchParams } from 'react-router-dom'
 import { api } from '../api'
-import { ENVS, Stat } from './Applications'
+import { ENVS } from '../envs'
+import { Kpi } from './Applications'
 
 const PAGE_SIZES = [10, 25, 50, 100]
 const DEFAULT_SIZE = 25
@@ -74,61 +75,54 @@ export default function AuditLog() {
   const clear = () => { setSearch(''); update({ q: '', actorType: '', env: '', action: '' }) }
 
   return (
-    <div className="bento">
-      <section className="tile slate hero span-6">
-        <div>
-          <h2>Audit log</h2>
-          <p className="muted">Every admin change and every client read is recorded. Secret values are never logged.</p>
-        </div>
-        <div className="row">
-          <button className="btn" onClick={() => setReload((n) => n + 1)} disabled={loading}>
-            {loading ? 'Loading…' : 'Refresh'}
-          </button>
-        </div>
-      </section>
-      <Stat className="span-2 accent" label="Events" value={stats?.all ?? '—'} hint="recorded in total" />
-      <Stat className="span-2" label="Admin" value={stats?.admin ?? '—'} hint="changes and sign-ins" />
-      <Stat className="span-2 oat" label="Client" value={stats?.client ?? '—'} hint="secret reads" />
+    <div className="page">
+      <div className="card kpis four">
+        <Kpi label="Events" value={stats?.all ?? '—'} sub="recorded in total" />
+        <Kpi label="Admin" value={stats?.admin ?? '—'} sub="changes and sign-ins" />
+        <Kpi label="Client" value={stats?.client ?? '—'} sub="secret reads" />
+        <Kpi label="Matching" value={data?.totalItems ?? '—'} sub={filtered ? 'with these filters' : 'no filter'} />
+      </div>
 
-      <section className="card audit-filters span-12">
-        <input className="search grow" type="search" placeholder="Search actor, action, application or details…"
+      <div className="section-head">
+        <input className="search wide" type="search" placeholder="Search actor, action, application or details…"
           value={search} onChange={(e) => setSearch(e.target.value)} aria-label="Search audit log" />
         <Segmented label="Actor" value={actorType} onChange={(v) => update({ actorType: v })}
           options={[['', 'All'], ['admin', 'Admin'], ['client', 'Client']]} />
         <Segmented label="Environment" value={env} onChange={(v) => update({ env: v })}
-          options={[['', 'All'], ...ENVS.map((e) => [e, e.toUpperCase()])]} />
+          options={[['', 'All'], ...ENVS.map((e) => [e, e])]} />
         <select value={action} onChange={(e) => update({ action: e.target.value })} aria-label="Action">
           <option value="">All actions</option>
           {(data?.actions ?? []).map((a) => <option key={a} value={a}>{a}</option>)}
         </select>
-        {filtered && <button className="btn ghost small" onClick={clear}>Clear filters</button>}
-      </section>
+        {filtered && <button className="ghost" onClick={clear}>Clear filters</button>}
+        <button onClick={() => setReload((n) => n + 1)} disabled={loading}>{loading ? 'Loading…' : 'Refresh'}</button>
+      </div>
 
-      {error && <div className="alert error span-12">{error}</div>}
+      {error && <div className="banner bad">{error}</div>}
 
       {data && data.totalItems === 0 ? (
-        <div className="card empty span-12">{filtered ? 'No events match these filters.' : 'No audit events yet.'}</div>
+        <div className="grid-wrap"><p className="empty-row">{filtered ? 'No events match these filters.' : 'No audit events yet.'}</p></div>
       ) : (
-        <div className={`audit-days ${loading ? 'is-loading' : ''}`}>
+        <div className={`page ${loading ? 'is-loading' : ''}`}>
           {groups.map((g) => (
-            <section className="card audit-day table-wrap span-12" key={g.key}>
-              <div className="day-head">
+            <section className="grid-wrap" key={g.key} aria-label={g.label}>
+              <div className="grid-caption">
                 <h3>{g.label}</h3>
-                <span className="pill">{g.items.length} {g.items.length === 1 ? 'event' : 'events'}</span>
+                <span className="count">{g.items.length} {g.items.length === 1 ? 'event' : 'events'}</span>
               </div>
-              <table>
+              <table className="grid">
                 <thead>
                   <tr><th>Time</th><th>Actor</th><th>Action</th><th>Application</th><th>Env</th><th>Details</th></tr>
                 </thead>
                 <tbody>
                   {g.items.map((e) => (
                     <tr key={e.id}>
-                      <td className="nowrap time">{new Date(e.timestamp).toLocaleTimeString()}</td>
-                      <td className="actor"><span className={`pill ${e.actorType === 'ADMIN' ? 'admin' : 'client'}`}>{e.actorType.toLowerCase()}</span> {e.actor}</td>
+                      <td className="time">{new Date(e.timestamp).toLocaleTimeString()}</td>
+                      <td><span className={`tag ${e.actorType === 'ADMIN' ? 'admin' : 'client'}`}>{e.actorType.toLowerCase()}</span> {e.actor}</td>
                       <td><code className={`action ${actionTone(e.action)}`}>{e.action}</code></td>
-                      <td className="nowrap">{e.application || '—'}</td>
-                      <td>{e.environment ? <span className={`pill env-${e.environment}`}>{e.environment}</span> : '—'}</td>
-                      <td className="small details">{e.details}</td>
+                      <td>{e.application || <span className="faint">—</span>}</td>
+                      <td>{e.environment ? <span className={`tag env-${e.environment}`}>{e.environment}</span> : <span className="faint">—</span>}</td>
+                      <td className="wrap details">{e.details}</td>
                     </tr>
                   ))}
                 </tbody>
@@ -148,9 +142,9 @@ export default function AuditLog() {
 
 function Segmented({ label, value, options, onChange }) {
   return (
-    <div className="segmented" role="group" aria-label={label}>
+    <div className="seg-toggle" role="group" aria-label={label}>
       {options.map(([v, text]) => (
-        <button key={v} type="button" className={v === value ? 'active' : ''} aria-pressed={v === value}
+        <button key={v} type="button" className={v === value ? 'on' : ''} aria-pressed={v === value}
           onClick={() => onChange(v)}>{text}</button>
       ))}
     </div>
@@ -161,16 +155,16 @@ function Pager({ page, size, total, totalPages, onPage, onSize }) {
   const from = (page - 1) * size + 1
   const to = Math.min(page * size, total)
   return (
-    <nav className="pager span-12" aria-label="Audit log pages">
-      <span className="muted small">Showing <b>{from}–{to}</b> of <b>{total}</b></span>
+    <nav className="pager" aria-label="Audit log pages">
+      <span className="muted">Showing <b>{from}–{to}</b> of <b>{total}</b></span>
       <div className="pages">
-        <button className="btn small" disabled={page <= 1} onClick={() => onPage(page - 1)} aria-label="Previous page">←</button>
+        <button disabled={page <= 1} onClick={() => onPage(page - 1)} aria-label="Previous page">←</button>
         {pageList(page, totalPages).map((p, i) =>
           p === '…' ? <span key={`gap${i}`} className="gap">…</span> : (
-            <button key={p} className={`btn small ${p === page ? 'current' : ''}`} aria-current={p === page ? 'page' : undefined}
+            <button key={p} className={p === page ? 'current' : ''} aria-current={p === page ? 'page' : undefined}
               onClick={() => onPage(p)}>{p}</button>
           ))}
-        <button className="btn small" disabled={page >= totalPages} onClick={() => onPage(page + 1)} aria-label="Next page">→</button>
+        <button disabled={page >= totalPages} onClick={() => onPage(page + 1)} aria-label="Next page">→</button>
       </div>
       <label className="page-size">Rows
         <select value={size} onChange={(e) => onSize(Number(e.target.value))}>

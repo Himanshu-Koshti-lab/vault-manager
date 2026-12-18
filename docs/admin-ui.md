@@ -44,12 +44,16 @@ The credential in the screenshot was revoked straight after it was taken.
 
 ## Look and feel
 
-The UI is a full-width bento grid of flat, rounded tiles. Colours follow a 60/30/10 split:
-- Oatmeal Knit `#ede4d3` for the page and tiles.
-- Dusk Slate `#4b5466` for the top bar, headline tiles and text.
-- Tangerine Volt `#ff7a1a` for primary actions and highlights.
+The UI uses the same console design as Red Skull and PGaas, with its own accent:
+- A sidebar with Overview, Audit log, and every application with its secret count per environment. `«` or
+  <kbd>Ctrl</kbd>+<kbd>B</kbd> folds it into a narrow rail of icons; the choice is remembered in the browser.
+- A top bar with where you are (`← Applications / payment-service`), and a status bar at the bottom.
+- Charcoal surfaces and one accent, vault gold (`--accent` in `frontend/src/styles.css`). Status colours (green,
+  orange, rose) stay apart from it.
+- Dark and light themes: the switch is in the sidebar and on the sign-in page. The first visit follows the system
+  setting.
 
-Environments are colour-coded: dev slate, qa sand, prod tangerine. The fonts (Inter, Nunito) are bundled, so the UI
-loads nothing from third-party servers.
+Environments are colour-coded: dev sky, qa violet, prod orange. The font (JetBrains Mono) is bundled, so the UI loads
+nothing from third-party servers.
 
 *See also:* [onboarding.md](onboarding.md) · [api.md](api.md#admin)
