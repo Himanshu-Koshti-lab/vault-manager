@@ -11,11 +11,17 @@ public record VaultProperties(
         long jwtExpiryMinutes,
         Admin admin,
         boolean seedDemoData,
+        boolean devLogin,
         List<String> corsAllowedOrigins,
         Security security,
         Transport transport
 ) {
     public record Admin(String username, String password) {}
+
+    /*
+     * devLogin: the sign-in page offers a one-click sign-in as the configured admin, without a password. Only for a
+     * local machine: Spring profile "dev" turns it on (application-dev.yml), and it is off everywhere else.
+     */
 
     /**
      * @param requireHttps reject every request that did not arrive over HTTPS (directly, or via a

@@ -153,8 +153,9 @@ start() {
   fi
 
   info "Starting backend ($mode)"
-  local profile=""
-  [[ $mode == https ]] && profile=tls
+  # Profile "dev": one-click admin sign-in, no demo application (application-dev.yml); plus "tls" for HTTPS.
+  local profile=dev
+  [[ $mode == https ]] && profile=dev,tls
   (
     cd "$ROOT/backend"
     SPRING_PROFILES_ACTIVE=$profile setsid java -jar "$jar" > "$LOG_DIR/backend.log" 2>&1 &

@@ -1,0 +1,7 @@
+# Spring profile "dev": a developer's own machine or the local kind cluster. Never in a real deployment.
+#   SPRING_PROFILES_ACTIVE=dev   (scripts/vault.sh and the kind dev overlay set it)
+vault:
+  # The sign-in page offers "Sign in as admin" (POST /api/auth/dev-login), no password asked.
+  dev-login: true
+  # Start empty: no demo application (order-service), unless VAULT_SEED_DEMO=true.
+  seed-demo-data: ${VAULT_SEED_DEMO:false}

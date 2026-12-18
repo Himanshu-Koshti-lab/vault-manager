@@ -58,6 +58,8 @@ vault:
     password: ${VAULT_ADMIN_PASSWORD:Admin@123}
   # Seed a demo application (order-service) with dummy secrets + client credentials.
   seed-demo-data: ${VAULT_SEED_DEMO:true}
+  # One-click sign-in as the admin above, without a password. Development only: profile "dev" turns it on.
+  dev-login: ${VAULT_DEV_LOGIN:false}
   cors-allowed-origins: ${VAULT_CORS_ORIGINS:http://localhost:5173,https://localhost:5173}
   security:
     # true in every real deployment: plain-HTTP requests are refused with 403 (health check excepted).

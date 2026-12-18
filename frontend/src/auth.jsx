@@ -17,14 +17,15 @@ export function AuthProvider({ children }) {
 
   useEffect(() => { setUnauthorizedHandler(logout) }, []) // eslint-disable-line react-hooks/exhaustive-deps
 
-  const login = async (username, password) => {
-    const res = await api.login(username, password)
+  const signedIn = (res) => {
     tokenStore.set(res.token)
     sessionStorage.setItem('vault.user', res.username)
     setUser(res.username)
   }
+  const login = async (username, password) => signedIn(await api.login(username, password))
+  const devLogin = async () => signedIn(await api.devLogin())
 
-  return <AuthContext.Provider value={{ user, login, logout }}>{children}</AuthContext.Provider>
+  return <AuthContext.Provider value={{ user, login, devLogin, logout }}>{children}</AuthContext.Provider>
 }
 
 export const useAuth = () => useContext(AuthContext)

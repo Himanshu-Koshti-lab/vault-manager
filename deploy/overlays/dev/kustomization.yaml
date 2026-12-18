@@ -20,6 +20,15 @@ patches:
                 env:
                   - {name: PGAAS_ENV, value: dev}
                   - {name: PGAAS_URL, value: "http://pgaas.infra-dev.svc.cluster.local:8090"}
+  # Spring profile "dev" (application-dev.yml): one-click admin sign-in on the sign-in page, no demo application.
+  - target: {kind: ConfigMap, name: vault-manager-config}
+    patch: |-
+      apiVersion: v1
+      kind: ConfigMap
+      metadata: {name: vault-manager-config}
+      data:
+        SPRING_PROFILES_ACTIVE: dev
+        VAULT_SEED_DEMO: "false"
   # dev runs one replica to save memory; the base keeps two.
   - target: {kind: Deployment, name: vault-manager}
     patch: |-

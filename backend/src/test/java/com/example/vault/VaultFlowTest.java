@@ -42,6 +42,12 @@ class VaultFlowTest {
     }
 
     @Test
+    void devLoginIsOffWithoutTheDevProfile() throws Exception {
+        mvc.perform(get("/api/auth/dev-login")).andExpect(status().isOk()).andExpect(jsonPath("$.enabled").value(false));
+        mvc.perform(post("/api/auth/dev-login")).andExpect(status().isNotFound());
+    }
+
+    @Test
     void healthProbesAreOpenWithoutLogin() throws Exception {
         mvc.perform(get("/actuator/health")).andExpect(status().isOk());
         mvc.perform(get("/actuator/health/liveness")).andExpect(status().isOk()).andExpect(jsonPath("$.status").value("UP"));

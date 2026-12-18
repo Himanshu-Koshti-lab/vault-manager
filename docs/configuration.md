@@ -12,7 +12,8 @@ Every setting Vault Manager reads. This is the **only** list of them; the other 
 | `VAULT_JWT_EXPIRY_MINUTES` | `60` | How long an admin session lasts |
 | `VAULT_ADMIN_USERNAME` | `admin` | The first admin, created only if missing |
 | `VAULT_ADMIN_PASSWORD` | `Admin@123` | Its password, stored as BCrypt |
-| `VAULT_SEED_DEMO` | `true` | Seed the `order-service` demo data. **Set `false` in production** |
+| `VAULT_SEED_DEMO` | `true` (`false` with `dev`) | Seed the `order-service` demo data. **Set `false` in production** |
+| `VAULT_DEV_LOGIN` | `false` (`true` with `dev`) | The sign-in page offers **Sign in as admin**, no password (`POST /api/auth/dev-login`). **Development only** |
 
 > 🔑 **Keep the master key safe.** If you lose `VAULT_MASTER_KEY`, every stored secret is lost. If you change it,
 > stored secrets can no longer be decrypted: the vault still starts, but reads fail. Keep it outside the database, for
@@ -27,6 +28,7 @@ Every setting Vault Manager reads. This is the **only** list of them; the other 
 | `VAULT_REQUIRE_HTTPS` | `false` (`true` with `tls`) | Refuse requests that didn't arrive over HTTPS (`403 HTTPS_REQUIRED`). **Set `true` in every real deployment.** The health endpoints are exempt |
 | `VAULT_FORWARD_HEADERS` | `native` | Trust `X-Forwarded-Proto` and `X-Forwarded-For` from a proxy. Only private addresses are trusted (10/8, 172.16/12, 192.168/16, 100.64/10, 169.254/16, 127/8, and IPv6 loopback, link-local and ULA) |
 | `SERVER_TOMCAT_REMOTEIP_INTERNALPROXIES` | private ranges | A regular expression for proxy addresses, if your load balancer is outside the private ranges |
+| `SPRING_PROFILES_ACTIVE=dev` | off | A developer machine: one-click admin sign-in and no demo app (`application-dev.yml`). `scripts/vault.sh` and the kind dev overlay set it. **Never in a real deployment** |
 | `SPRING_PROFILES_ACTIVE=tls` | off | Spring Boot handles TLS itself: port 8443, TLS 1.3/1.2, HTTP/2, and the certificate reloads when its files change |
 | `VAULT_TLS_CERT` | `../certs/dev-cert.pem` | PEM certificate **chain**, server certificate first (with `tls`) |
 | `VAULT_TLS_KEY` | `../certs/dev-key.pem` | PEM private key (with `tls`) |

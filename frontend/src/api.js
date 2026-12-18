@@ -23,7 +23,7 @@ async function request(method, path, body) {
     headers,
     body: body === undefined ? undefined : JSON.stringify(body),
   })
-  if (res.status === 401 && path !== '/api/auth/login') {
+  if (res.status === 401 && path !== '/api/auth/login' && path !== '/api/auth/dev-login') {
     onUnauthorized()
     throw new Error('Session expired, please log in again')
   }
@@ -62,6 +62,9 @@ export const api = {
   login: (username, password) =>
     sealed(transportContext.login(username), { password },
       (payload) => request('POST', '/api/auth/login', { username, password: payload })),
+  /** Profile "dev" only: { enabled, username } of the one-click admin sign-in, then the sign-in itself. */
+  devLoginInfo: () => request('GET', '/api/auth/dev-login'),
+  devLogin: () => request('POST', '/api/auth/dev-login'),
   changePassword: (username, currentPassword, newPassword) =>
     sealed(transportContext.changePassword(username), { currentPassword, newPassword },
       (payload) => request('POST', '/api/auth/change-password', { passwords: payload })),
