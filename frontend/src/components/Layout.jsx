@@ -5,6 +5,7 @@ import { useAuth } from '../auth'
 import { totalSecrets } from '../envs'
 import { ToastProvider } from './Feedback'
 import Sidebar from './Sidebar'
+import UserMenu from './UserMenu'
 
 const HEALTH_POLL_MS = 30_000
 const SESSION_WARN_MIN = 5
@@ -39,7 +40,7 @@ function useStatus() {
 }
 
 /**
- * Shell: sidebar, a top bar with where you are, the page, and a status bar. The applications are loaded here, so the
+ * Shell: sidebar, a top bar with where you are and the profile menu, the page, and a status bar. The applications are loaded here, so the
  * sidebar and the pages share one list; pages get it with useOutletContext() and call reloadApps() after a change.
  */
 export default function Layout() {
@@ -58,9 +59,12 @@ export default function Layout() {
   return (
     <ToastProvider>
     <div className="shell">
-      <Sidebar user={user} apps={apps} onSignOut={logout} />
+      <Sidebar apps={apps} />
       <main className="workspace">
-        <header className="topbar"><Crumbs user={user} apps={apps} /></header>
+        <header className="topbar">
+          <Crumbs user={user} apps={apps} />
+          <UserMenu user={user} onSignOut={logout} />
+        </header>
         <div className="content">
           <Outlet context={{ apps, appsError, reloadApps }} />
         </div>

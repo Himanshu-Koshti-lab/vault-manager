@@ -265,9 +265,6 @@ input:disabled { color: var(--muted); }
 .rail-item.active { background: var(--accent-soft); color: var(--strong); }
 .rail-item.active::before { content: ''; position: absolute; left: -10px; top: 9px; bottom: 9px; width: 3px; border-radius: 2px; background: var(--accent); }
 .rail-abbr { font-weight: 700; font-size: 11.5px; letter-spacing: .3px; }
-.sidebar.collapsed .sb-session { width: 100%; align-items: center; padding: 12px 0 14px; gap: 8px; }
-.avatar-btn { border: 0; cursor: pointer; padding: 0; text-decoration: none; }
-.avatar-btn.active { outline: 2px solid var(--accent-line); outline-offset: 2px; }
 
 .app-item, .nav-item {
   position: relative; display: flex; width: 100%; text-align: left; text-decoration: none;
@@ -294,17 +291,6 @@ input:disabled { color: var(--muted); }
 .nav-glyph { width: 14px; text-align: center; color: var(--muted); }
 .nav-item.active .nav-glyph { color: var(--accent); }
 
-.sb-session { margin-top: auto; border-top: 1px solid var(--line-soft); padding: 12px 12px 14px; display: flex; flex-direction: column; gap: 10px; }
-.sb-user { display: flex; align-items: center; gap: 10px; padding: 0 4px; }
-.sb-user-main { min-width: 0; }
-.sb-user-name { display: flex; align-items: center; font-weight: 600; }
-.sb-user-cap { font-size: 11px; color: var(--muted); margin-top: 1px; }
-.sb-actions { display: grid; grid-template-columns: 1fr 1fr; gap: 6px; }
-.sb-actions > * { padding: 6px 8px; font-size: 12px; color: var(--text2); text-align: center; text-decoration: none;
-  background: var(--card2); border: 1px solid var(--line); border-radius: 7px; }
-.sb-actions > a:hover { border-color: var(--hover-line); background: var(--raise); }
-.sb-actions > a.active { background: var(--accent-soft); border-color: var(--accent-line); color: var(--accent-text); }
-.sb-signout:hover:not(:disabled) { color: var(--bad-soft-fg); border-color: rgba(251, 113, 133, .4); background: rgba(251, 113, 133, .08); }
 
 .workspace { flex: 1; min-width: 0; display: flex; flex-direction: column; }
 
@@ -558,3 +544,28 @@ button.danger.solid:hover:not(:disabled) { filter: brightness(1.08); color: #fff
 .kpis.three { grid-template-columns: repeat(3, minmax(0, 1fr)); }
 a.name-cell { color: inherit; text-decoration: none; border-radius: 5px; }
 a.name-cell:hover b { color: var(--accent-text); }
+
+
+/* Profile menu, top right: who is signed in, theme, settings, sign out. */
+.user-menu { position: relative; flex: none; }
+/* The avatar sits in a bare button, so the app's button hover colours never repaint it. */
+.user-menu > .avatar-btn, .user-menu > .avatar-btn:hover:not(:disabled) { position: relative; display: block; border: 0; padding: 0; background: none; border-radius: 9px; cursor: pointer; }
+.user-menu > .avatar-btn:hover > .avatar, .user-menu > .avatar-btn[aria-expanded='true'] > .avatar { outline: 2px solid var(--accent-line); outline-offset: 2px; }
+/* A failed sign-in attempt since the previous login: an amber dot on the avatar. */
+.avatar-alert { position: absolute; top: -3px; right: -3px; width: 10px; height: 10px; border-radius: 50%; background: var(--warn); box-shadow: 0 0 0 2px var(--bg); }
+.user-menu-panel {
+  position: absolute; top: calc(100% + 8px); right: 0; z-index: 60; width: 300px;
+  display: flex; flex-direction: column; gap: 12px; padding: 14px; text-align: left;
+  background: var(--card); border: 1px solid var(--line); border-radius: 12px; box-shadow: 0 12px 32px rgba(0, 0, 0, .35);
+}
+.user-menu-section { display: flex; flex-direction: column; gap: 6px; }
+.user-menu-label { font-size: 10.5px; text-transform: uppercase; letter-spacing: .08em; color: var(--muted); }
+.user-menu-actions { display: grid; grid-template-columns: 1fr 1fr; gap: 6px; border-top: 1px solid var(--line); padding-top: 12px; }
+.user-menu-actions.single { grid-template-columns: 1fr; }
+.user-menu-actions button, .user-menu-actions a { padding: 7px 8px; font-size: 12px; text-align: center; }
+.user-menu-panel .um-user { display: flex; align-items: center; gap: 10px; }
+.user-menu-panel .um-user-main { min-width: 0; }
+.user-menu-panel .um-name { display: flex; align-items: center; gap: 6px; flex-wrap: wrap; font-weight: 600; }
+.user-menu-panel .um-cap { font-size: 11px; color: var(--muted); margin-top: 1px; }
+.user-menu-panel .um-alert { font-size: 11.5px; color: var(--warn); background: rgba(251, 191, 36, .08); border: 1px solid rgba(251, 191, 36, .25); border-radius: 7px; padding: 6px 8px; text-align: left; cursor: pointer; }
+.topbar .user-menu { margin-left: auto; }
