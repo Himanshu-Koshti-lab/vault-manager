@@ -61,9 +61,11 @@ toast at the bottom for 5 seconds. Every one of these is written to the audit lo
 
 The UI uses the same console design as Red Skull and PGaas, with its own accent:
 - A sidebar in PGaas's order: the applications with their secret count per environment (`+` creates one), then
-  Admin (Audit log), then the signed-in admin. The brand and the Applications header go back to the overview. `«` or
+  Admin (Audit log). The brand and the Applications header go back to the overview. `«` or
   <kbd>Ctrl</kbd>+<kbd>B</kbd> folds it into a narrow rail of icons; the choice is remembered in the browser.
-- A top bar with where you are (`← Applications / payment-service`). The status bar shows the backend's health
+- A top bar with where you are (`← Applications / payment-service`) and, at the right, your avatar: the profile
+  menu with the signed-in admin, the **Dark / Light** switch, **Account** and **Sign out** (Escape or a click
+  elsewhere closes it). The status bar shows the backend's health
   (`/actuator/health`, every 30 s) and the minutes left in your session, in amber from 5 minutes.
 - An application page has the environment switch in its header and three tabs: **Secrets**, **Credentials** and
   **Connect** (what a service needs, and a `curl` example). Deleting the application is in the danger zone at the
@@ -72,7 +74,8 @@ The UI uses the same console design as Red Skull and PGaas, with its own accent:
   application asks you to type its name. What happened shows in a toast for 5 seconds.
 - Charcoal surfaces and one accent, lime (`--accent` in `frontend/src/styles.css`), a hue no other console uses.
   The status colours are the shared ones: green ok, amber warning, rose error.
-- Dark and light themes: the switch is in the sidebar and on the sign-in page. The first visit follows the system
+- Dark and light themes: the switch is in the profile menu (your avatar, top right) and on the
+  sign-in page. The first visit follows the system
   setting.
 
 Environments are colour-coded: dev sky, qa violet, prod rose. The font (JetBrains Mono) is bundled, so the UI loads
@@ -81,5 +84,7 @@ nothing from third-party servers.
 | Light theme | Sidebar folded (Ctrl+B) |
 |---|---|
 | ![Applications in the light theme](screenshots/08-applications-light.png) | ![Prod secrets, light theme, sidebar folded](screenshots/09-secrets-prod-light-collapsed.png) |
+
+![Profile menu: admin, theme, Account, Sign out](screenshots/14-profile-menu.png)
 
 *See also:* [onboarding.md](onboarding.md) · [api.md](api.md#admin)

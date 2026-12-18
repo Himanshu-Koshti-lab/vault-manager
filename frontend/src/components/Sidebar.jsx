@@ -1,7 +1,6 @@
 import { useEffect, useState } from 'react'
 import { Link, NavLink, useMatch, useNavigate } from 'react-router-dom'
 import { ENVS } from '../envs'
-import { ThemeSwitch } from '../theme'
 
 const COLLAPSED_KEY = 'vault-sidebar-collapsed'
 
@@ -26,13 +25,12 @@ function useCollapsed() {
 const total = (a) => ENVS.reduce((n, e) => n + (a.secretCounts?.[e] ?? 0), 0)
 
 /**
- * Left rail, in PGaas's order: brand (back to the overview), the applications (+ creates one), the Admin screens and
- * the signed-in admin. Collapses to a narrow rail of icons (names in tooltips) with the « button or Ctrl+B.
+ * Left rail, in PGaas's order: brand (back to the overview), the applications (+ creates one), the Admin screens (the
+ * signed-in admin, theme and sign-out are in the profile menu, UserMenu). Collapses to a narrow rail of icons (names in tooltips) with the « button or Ctrl+B.
  */
-export default function Sidebar({ user, apps, onSignOut }) {
+export default function Sidebar({ apps }) {
   const [collapsed, toggle] = useCollapsed()
   const openApp = useMatch('/apps/:appId')?.params.appId
-  const onAccount = useMatch('/account') !== null
   const navigate = useNavigate()
   const create = () => navigate('/?new=1')
 
@@ -55,13 +53,6 @@ export default function Sidebar({ user, apps, onSignOut }) {
         <nav className="sb-links" aria-label="Admin">
           <RailLink to="/audit" glyph="≡" label="Audit log" />
         </nav>
-        <div className="sb-session">
-          <NavLink to="/account" className={`avatar avatar-btn${onAccount ? ' active' : ''}`} title={`${user} (admin): account`} aria-label="Account">
-            {user?.[0]?.toUpperCase()}
-          </NavLink>
-          <ThemeSwitch compact />
-          <button className="icon-btn sb-signout" onClick={onSignOut} title="Sign out" aria-label="Sign out">⏻</button>
-        </div>
       </aside>
     )
   }
@@ -108,20 +99,6 @@ export default function Sidebar({ user, apps, onSignOut }) {
         <NavItem to="/audit" glyph="≡" label="Audit log" />
       </nav>
 
-      <div className="sb-session">
-        <div className="sb-user">
-          <span className="avatar">{user?.[0]?.toUpperCase()}</span>
-          <div className="sb-user-main">
-            <div className="sb-user-name">{user}<span className="tag admin">admin</span></div>
-            <div className="sb-user-cap">Full access</div>
-          </div>
-        </div>
-        <ThemeSwitch />
-        <div className="sb-actions">
-          <NavLink to="/account">Account</NavLink>
-          <button className="sb-signout" onClick={onSignOut}>Sign out</button>
-        </div>
-      </div>
     </aside>
   )
 }

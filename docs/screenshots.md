@@ -15,6 +15,7 @@ All screenshots from the `screenshots/` folder, in file order.
 - [Confirm revoke](#confirm-revoke)
 - [Connect](#connect)
 - [Confirm delete app](#confirm-delete-app)
+- [Profile menu](#profile-menu)
 
 ## Login
 
@@ -67,3 +68,7 @@ All screenshots from the `screenshots/` folder, in file order.
 ## Confirm delete app
 
 ![Confirm delete app](screenshots/13-confirm-delete-app.png)
+
+## Profile menu
+
+![Profile menu](screenshots/14-profile-menu.png)
