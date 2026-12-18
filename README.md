@@ -30,8 +30,11 @@ scripts/vault.sh start      # PostgreSQL + backend (:8080) + admin UI (:5173), w
 scripts/vault.sh stop       # stops everything; data is kept
 ```
 
-Open **http://localhost:5173** and sign in as `admin` / `Admin@123` (dummy). A demo app, `order-service`, is seeded.
-Read its dev secrets the way a backend service would:
+Open **http://localhost:5173** and click **Sign in as admin**. `vault.sh` runs the Spring profile `dev`, which offers
+that one-click sign-in and starts with no applications. The password sign-in works too: `admin` / `Admin@123` (dummy).
+
+For the demo app `order-service`, start with `VAULT_SEED_DEMO=true scripts/vault.sh start`. Then read its dev secrets
+the way a backend service would:
 
 ```bash
 curl -s "http://localhost:8080/api/v1/secrets?keys=DB_URL,DB_PASSWORD" \

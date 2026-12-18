@@ -1,5 +1,6 @@
-import { useState } from 'react'
+import { useEffect, useState } from 'react'
 import { Navigate, useNavigate } from 'react-router-dom'
+import { api } from '../api'
 import { useAuth } from '../auth'
 import { ThemeSwitch } from '../theme'
 import { assertSecureContext } from '../transportCrypto'
@@ -14,21 +15,24 @@ function insecureContextMessage() {
 }
 
 export default function Login() {
-  const { user, login } = useAuth()
+  const { user, login, devLogin } = useAuth()
   const navigate = useNavigate()
   const [username, setUsername] = useState('')
   const [password, setPassword] = useState('')
   const [error, setError] = useState(insecureContextMessage)
   const [busy, setBusy] = useState(false)
+  // Profile "dev" only: { enabled, username } of the one-click admin sign-in.
+  const [dev, setDev] = useState(null)
+
+  useEffect(() => { api.devLoginInfo().then(setDev).catch(() => setDev(null)) }, [])
 
   if (user) return <Navigate to="/" replace />
 
-  const submit = async (e) => {
-    e.preventDefault()
+  const run = async (signIn) => {
     setBusy(true)
     setError('')
     try {
-      await login(username, password)
+      await signIn()
       navigate('/')
     } catch (err) {
       setError(err.message)
@@ -36,6 +40,7 @@ export default function Login() {
       setBusy(false)
     }
   }
+  const submit = (e) => { e.preventDefault(); run(() => login(username, password)) }
 
   return (
     <div className="login-screen">
@@ -48,7 +53,6 @@ export default function Login() {
             <div className="muted">Administrator sign in</div>
           </div>
         </div>
-        <p className="login-note">Secrets per application and environment. Written by admins, read only by your services.</p>
         {error && <div className="banner bad" role="alert">{error}</div>}
         <label className="field">Username
           <input value={username} onChange={(e) => setUsername(e.target.value)} autoFocus autoComplete="username" required />
@@ -58,12 +62,14 @@ export default function Login() {
         </label>
         <button type="submit" className="primary block" disabled={busy}>{busy ? 'Signing in…' : 'Sign in'}</button>
         <p className="secure-note">Your password is encrypted in the browser before it is sent.</p>
-        <p className="login-note">Demo login: <code>admin</code> / <code>Admin@123</code></p>
-        <div className="login-facts" aria-label="How secrets are kept">
-          <span className="tag admin">AES-256-GCM at rest</span>
-          <span className="tag">write-only values</span>
-          <span className="tag">every read audited</span>
-        </div>
+        {dev?.enabled && (
+          <>
+            <div className="login-or">or</div>
+            <button type="button" className="block dev-login" disabled={busy} onClick={() => run(devLogin)}>
+              Sign in as {dev.username} <span className="tag">dev</span>
+            </button>
+          </>
+        )}
       </form>
     </div>
   )

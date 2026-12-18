@@ -10,7 +10,7 @@ What each screen of the admin UI does, and how to create credentials for a new s
 
 | Screen | What you can do |
 |---|---|
-| **Login** | Sign in with username and password. The session (a JWT) lasts 60 minutes |
+| **Login** | Sign in with username and password. The session (a JWT) lasts 60 minutes. With the Spring profile `dev`, a **Sign in as admin** button signs in without a password |
 | **Applications** | See the totals (applications, secrets, prod secrets) and each application's secret count per environment. Create applications |
 | **Application → DEV / QA / PROD** | **Secrets:** add, update with a new value (the version goes up), delete. Values always show as `••••••`. **Client credentials:** generate, disable or enable, revoke |
 | **Audit log** | Every sign-in, change and client read, grouped by day. Search; filter by actor, environment and action; show 10, 25, 50 or 100 rows per page. The URL keeps the page and filters |

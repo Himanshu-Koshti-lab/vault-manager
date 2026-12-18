@@ -472,8 +472,10 @@ input.search.wide { flex: 1; min-width: 240px; width: auto; }
 .login-brand { display: flex; align-items: center; gap: 14px; margin-bottom: 6px; }
 .login-title { font-size: 21px; font-weight: 700; color: var(--strong); letter-spacing: -.2px; }
 .login-note { margin: 0; line-height: 1.5; font-size: 12px; color: var(--muted); }
-.login-facts { display: flex; flex-wrap: wrap; gap: 6px; border-top: 1px dashed var(--line); padding-top: 14px; }
-.login-facts .tag { margin: 0; }
+.login-or { display: flex; align-items: center; gap: 10px; color: var(--muted); font-size: 12px; }
+.login-or::before, .login-or::after { content: ''; flex: 1; border-top: 1px solid var(--line); }
+button.dev-login { display: inline-flex; align-items: center; justify-content: center; gap: 4px; font-weight: 600; }
+button.dev-login:hover:not(:disabled) { border-color: var(--accent-line); }
 .login-theme { position: absolute; top: 18px; right: 18px; width: 180px; z-index: 1; }
 
 /* ============================================================

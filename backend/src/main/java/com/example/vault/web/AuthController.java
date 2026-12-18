@@ -39,6 +39,19 @@ public class AuthController {
         return auth.login(req.username(), password);
     }
 
+    /** Whether the sign-in page offers the one-click admin sign-in (profile "dev"), and as whom. */
+    @GetMapping("/dev-login")
+    public Map<String, Object> devLoginInfo() {
+        return auth.devLoginEnabled()
+                ? Map.of("enabled", true, "username", auth.devLoginUsername())
+                : Map.of("enabled", false);
+    }
+
+    @PostMapping("/dev-login")
+    public LoginResponse devLogin() {
+        return auth.devLogin();
+    }
+
     @GetMapping("/me")
     public Map<String, Object> me(@AuthenticationPrincipal Jwt jwt) {
         return Map.of("username", jwt.getSubject(), "expiresAt", jwt.getExpiresAt());

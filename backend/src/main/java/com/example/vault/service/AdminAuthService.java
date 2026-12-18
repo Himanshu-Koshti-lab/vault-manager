@@ -39,6 +39,27 @@ public class AdminAuthService {
             audit.admin(username, "LOGIN_FAILED", null, null, null);
             throw new ApiException(HttpStatus.UNAUTHORIZED, "Invalid username or password");
         }
+        audit.admin(username, "LOGIN", null, null, null);
+        return issue(user);
+    }
+
+    /** The admin sign-in without a password, when vault.dev-login is on (profile "dev"); 404 otherwise. */
+    public LoginResponse devLogin() {
+        if (!props.devLogin()) throw ApiException.notFound("Dev login");
+        AdminUser user = admins.findByUsername(props.admin().username()).orElseThrow(() -> ApiException.notFound("Admin user"));
+        audit.admin(user.getUsername(), "LOGIN", null, null, "dev login (profile dev)");
+        return issue(user);
+    }
+
+    public boolean devLoginEnabled() {
+        return props.devLogin();
+    }
+
+    public String devLoginUsername() {
+        return props.admin().username();
+    }
+
+    private LoginResponse issue(AdminUser user) {
         Instant now = Instant.now();
         Instant exp = now.plus(props.jwtExpiryMinutes(), ChronoUnit.MINUTES);
         JwtClaimsSet claims = JwtClaimsSet.builder()
@@ -50,7 +71,6 @@ public class AdminAuthService {
                 .build();
         String token = jwtEncoder.encode(JwtEncoderParameters.from(JwsHeader.with(MacAlgorithm.HS256).build(), claims))
                 .getTokenValue();
-        audit.admin(username, "LOGIN", null, null, null);
         return new LoginResponse(token, user.getUsername(), exp);
     }
 
