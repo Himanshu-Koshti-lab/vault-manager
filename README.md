@@ -7,7 +7,8 @@ An admin writes the secrets in a web UI, and backend services read them at start
 - **Scoped credentials.** Each client credential reads only one application's secrets, in one environment.
 - **Encrypted everywhere.** HTTPS with HSTS. Passwords and values are encrypted in the browser before they're sent.
   Values are stored AES-256-GCM encrypted; passwords and client secrets as BCrypt hashes. Every change and read is audited.
-- **Admin console.** Built with Material UI in the Material Design look, dark and light, with a lime accent. A top
+- **Admin console.** Built with Material UI, in a minimal, soft palette: slate surfaces, a muted
+  slate-blue accent, dark and light (the dark theme is soft charcoal, not black). A top
   app bar, applications as cards, and each application with an environment switch and three tabs: Secrets,
   Credentials and Connect. Tables sort, filter and search. Destructive actions ask first, and deleting an application
   asks you to type its name.

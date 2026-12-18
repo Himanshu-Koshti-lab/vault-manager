@@ -133,7 +133,7 @@ export default function ApplicationDetail() {
       {tab === 'credentials' && <CredentialsPanel appId={appId} env={env} creds={creds} reload={loadCreds} />}
       {tab === 'connect' && <ConnectPanel app={app} env={env} creds={creds} onCredentials={() => go({ tab: 'credentials' })} />}
 
-      <Card variant="outlined" sx={{ borderColor: 'error.main' }} component="section" aria-label="Danger zone">
+      <Card component="section" aria-label="Danger zone" sx={(t) => ({ borderColor: `rgba(${t.vars.palette.error.mainChannel} / .45)` })}>
         <CardContent>
           <Stack direction={{ xs: 'column', sm: 'row' }} spacing={2} sx={{ alignItems: { sm: 'center' } }}>
             <Box sx={{ flex: 1 }}>

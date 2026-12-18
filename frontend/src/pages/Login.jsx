@@ -56,8 +56,7 @@ export default function Login() {
   return (
     <Box sx={(t) => ({
       minHeight: '100%', display: 'grid', placeItems: 'center', p: 2, position: 'relative',
-      background: 'radial-gradient(900px 520px at 50% -10%, rgba(132, 204, 22, .18), transparent 70%), #f6f8f0',
-      ...t.applyStyles('dark', { background: 'radial-gradient(900px 520px at 50% -10%, rgba(132, 204, 22, .16), transparent 70%), #121410' }),
+      background: `radial-gradient(900px 520px at 50% -10%, rgba(${t.vars.palette.primary.mainChannel} / .16), transparent 70%), ${t.vars.palette.background.default}`,
     })}>
       <ThemeToggle sx={{ position: 'absolute', top: 16, right: 16 }} />
       <Card elevation={3} sx={{ width: 400, maxWidth: '100%', borderRadius: '28px' }}>

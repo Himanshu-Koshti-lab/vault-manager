@@ -31,7 +31,7 @@ vault-manager/
 ├── backend/src/main/resources/db/migration/   Flyway SQL migrations
 ├── frontend/src/
 │   ├── api.js, auth.jsx, App.jsx, envs.js
-│   ├── theme.js, styles.css    Material UI theme (light + dark, lime), environment colours; a few global rules
+│   ├── theme.js, styles.css    Material UI theme (PALETTE: light + dark), environment colours; a few global rules
 │   ├── transportCrypto.js      encrypts passwords and values in the browser (Web Crypto)
 │   ├── components/             Layout (app bar), Feedback (snackbar, Confirm), SecretInput, ui (theme toggle, chips)
 │   └── pages/                  Login, Applications, ApplicationDetail, AuditLog, Account

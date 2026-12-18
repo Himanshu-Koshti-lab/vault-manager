@@ -100,10 +100,12 @@ export default function Layout() {
               const active = n.match(pathname)
               return (
                 <Button key={n.to} component={RouterLink} to={n.to} startIcon={n.icon} aria-current={active ? 'page' : undefined}
-                  color={active ? 'primary' : 'inherit'} variant={active ? 'contained' : 'text'}
                   aria-label={n.label}
-                  sx={{ whiteSpace: 'nowrap', minWidth: 0, ...(active ? {} : { color: 'text.secondary' }),
-                    '& .MuiButton-startIcon': { mr: { xs: 0, sm: 1 }, ml: { xs: 0, sm: -0.5 } } }}>
+                  sx={(t) => ({ whiteSpace: 'nowrap', minWidth: 0,
+                    ...(active
+                      ? { color: 'primary.main', bgcolor: `rgba(${t.vars.palette.primary.mainChannel} / .14)` }
+                      : { color: 'text.secondary' }),
+                    '& .MuiButton-startIcon': { mr: { xs: 0, sm: 1 }, ml: { xs: 0, sm: -0.5 } } })}>
                   <Box component="span" sx={{ display: { xs: 'none', sm: 'inline' } }}>{n.label}</Box>
                 </Button>
               )

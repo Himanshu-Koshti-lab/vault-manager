@@ -1,45 +1,48 @@
 import { createTheme } from '@mui/material/styles'
 
 /*
- * Material Design look (Roboto, elevation, pill buttons, tonal surfaces) with Vault Manager's lime accent.
+ * Material UI with a minimal, soft palette: slate surfaces (the dark theme is soft charcoal, not black), one muted
+ * slate-blue accent, pastel status and environment colours, flat cards with hairline borders instead of shadows.
  * Light and dark come from colorSchemes; the scheme is written as data-theme on <html> (index.html sets it before
  * the first paint, from the same localStorage key), so there is no flash.
  */
 export const MONO = "'JetBrains Mono Variable', 'JetBrains Mono', ui-monospace, Menlo, Consolas, monospace"
 
-/** Environment colours, the same in every screen: dev sky, qa violet, prod rose (where a mistake hurts). */
+/** Environment colours, the same in every screen: dev blue, qa violet, prod rose (where a mistake hurts). Soft. */
 export const ENV_COLORS = {
-  light: { dev: '#0369a1', qa: '#6d28d9', prod: '#be123c' },
-  dark: { dev: '#7dd3fc', qa: '#c4b5fd', prod: '#fb7185' },
+  light: { dev: '#3d7ea6', qa: '#6f5fb0', prod: '#b85566' },
+  dark: { dev: '#93c5e8', qa: '#b8a9e0', prod: '#e8a0aa' },
+}
+
+/** The palette, per scheme: accent, status colours, surfaces and text. */
+export const PALETTE = {
+  light: {
+    primary: { main: '#4b5a7a', light: '#6b7a9a', dark: '#3b4761', contrastText: '#ffffff' },
+    secondary: { main: '#6b7280' },
+    error: { main: '#c2465a' },
+    warning: { main: '#a86b12' },
+    success: { main: '#2f7d5b' },
+    background: { default: '#f3f4f6', paper: '#ffffff' },
+    text: { primary: '#2a2e35', secondary: '#6b7280' },
+    divider: 'rgba(42, 46, 53, .10)',
+  },
+  dark: {
+    primary: { main: '#a9b6d3', light: '#c3cde3', dark: '#8c9abb', contrastText: '#1f2229' },
+    secondary: { main: '#9aa1ad' },
+    error: { main: '#e8919d' },
+    warning: { main: '#e3c07a' },
+    success: { main: '#8fcfb0' },
+    background: { default: '#1f2229', paper: '#272b33' },
+    text: { primary: '#e6e8ec', secondary: '#9aa1ad' },
+    divider: 'rgba(230, 232, 236, .09)',
+  },
 }
 
 export const theme = createTheme({
   cssVariables: { colorSchemeSelector: 'data-theme' },
   colorSchemes: {
-    light: {
-      palette: {
-        primary: { main: '#4d7c0f', light: '#65a30d', dark: '#3f6212', contrastText: '#ffffff' },
-        secondary: { main: '#52634a' },
-        error: { main: '#be123c' },
-        warning: { main: '#b45309' },
-        success: { main: '#047857' },
-        background: { default: '#f6f8f0', paper: '#ffffff' },
-        text: { primary: '#1a1c18', secondary: '#44483e' },
-        divider: 'rgba(26, 28, 24, .12)',
-      },
-    },
-    dark: {
-      palette: {
-        primary: { main: '#a3e635', light: '#bef264', dark: '#84cc16', contrastText: '#1a2e05' },
-        secondary: { main: '#bacbae' },
-        error: { main: '#fb7185' },
-        warning: { main: '#fbbf24' },
-        success: { main: '#34d399' },
-        background: { default: '#121410', paper: '#1b1d18' },
-        text: { primary: '#e3e4da', secondary: '#c4c8b8' },
-        divider: 'rgba(227, 228, 218, .12)',
-      },
-    },
+    light: { palette: PALETTE.light },
+    dark: { palette: PALETTE.dark },
   },
   typography: {
     fontFamily: "Roboto, 'Helvetica Neue', Arial, sans-serif",
@@ -55,12 +58,16 @@ export const theme = createTheme({
       defaultProps: { disableElevation: true },
       styleOverrides: { root: { borderRadius: 999, paddingInline: 18 } },
     },
+    // Flat: a hairline border instead of a shadow, and no lighter "elevation overlay" on dark surfaces.
     MuiCard: {
-      defaultProps: { elevation: 1 },
-      styleOverrides: { root: { borderRadius: 16 } },
+      defaultProps: { elevation: 0 },
+      styleOverrides: { root: ({ theme: t }) => ({ borderRadius: 16, border: `1px solid ${t.vars.palette.divider}` }) },
     },
     MuiPaper: { styleOverrides: { rounded: { borderRadius: 16 } } },
-    MuiDialog: { styleOverrides: { paper: { borderRadius: 28 } } },
+    MuiDialog: {
+      styleOverrides: { paper: ({ theme: t }) => ({ borderRadius: 24, backgroundImage: 'none', border: `1px solid ${t.vars.palette.divider}` }) },
+    },
+    MuiMenu: { styleOverrides: { paper: ({ theme: t }) => ({ backgroundImage: 'none', border: `1px solid ${t.vars.palette.divider}` }) } },
     MuiChip: { styleOverrides: { root: { borderRadius: 8, fontWeight: 500 } } },
     MuiTab: { styleOverrides: { root: { textTransform: 'none', fontWeight: 500, minHeight: 48 } } },
     MuiTextField: { defaultProps: { size: 'small' } },

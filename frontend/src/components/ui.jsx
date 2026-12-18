@@ -38,8 +38,8 @@ export function AppAvatar({ name, size = 40 }) {
   return (
     <Avatar variant="rounded" sx={(t) => ({
       width: size, height: size, fontSize: size * .45, fontWeight: 700, borderRadius: 3,
-      bgcolor: 'rgba(77, 124, 15, .12)', color: 'primary.dark',
-      ...t.applyStyles('dark', { bgcolor: 'rgba(163, 230, 53, .14)', color: 'primary.light' }),
+      bgcolor: `rgba(${t.vars.palette.primary.mainChannel} / .14)`, color: 'primary.dark',
+      ...t.applyStyles('dark', { color: 'primary.light' }),
     })}>{name[0].toUpperCase()}</Avatar>
   )
 }

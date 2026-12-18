@@ -74,7 +74,7 @@ snackbar at the bottom for 5 seconds. Every one of these is written to the audit
 ## Look and feel
 
 The UI is built with [Material UI](https://mui.com/material-ui/) (MUI 9 and its MIT data grid), in the Material
-Design look: Roboto, tonal surfaces, pill buttons, rounded dialogs. The theme is in `frontend/src/theme.js`.
+Design style (Roboto, pill buttons, rounded dialogs) with a minimal palette. The theme is in `frontend/src/theme.js`.
 - A top app bar: the brand (back to the overview), **Applications** and **Audit log**, the vault's health
   (`/actuator/health`, every 30 s), the minutes left in your session (amber from 5 minutes), the theme toggle and the
   avatar menu (Account, Sign out). On a phone the navigation shows icons only.
@@ -83,10 +83,11 @@ Design look: Roboto, tonal surfaces, pill buttons, rounded dialogs. The theme is
   bottom.
 - Destructive actions (delete secret, revoke credential, delete application) ask in a dialog first; deleting an
   application asks you to type its name. What happened shows in a snackbar for 5 seconds.
-- One accent, lime (`#a3e635` dark, `#4d7c0f` light), a hue no other platform console uses. Environments are
-  colour-coded everywhere: dev sky, qa violet, prod rose.
-- Dark and light themes: the toggle is in the app bar and on the sign-in page. The first visit follows the system
-  setting; the choice is kept in the browser.
+- A minimal, soft palette (`PALETTE` in `frontend/src/theme.js`): slate surfaces, one muted slate-blue accent
+  (`#a9b6d3` dark, `#4b5a7a` light), pastel status colours, and flat cards with hairline borders instead of shadows.
+  Environments are colour-coded everywhere, in soft tones: dev blue, qa violet, prod rose.
+- Dark and light themes: the dark theme is soft charcoal (`#1f2229`), not black. The toggle is in the app bar and
+  on the sign-in page. The first visit follows the system setting; the choice is kept in the browser.
 
 Fonts (Roboto, and JetBrains Mono for keys and ids) are bundled, so the UI loads nothing from third-party servers.
 
