@@ -10,7 +10,13 @@
     "dev:https": "VITE_DEV_HTTPS=true VAULT_API_TARGET=https://localhost:8443 vite"
   },
   "dependencies": {
+    "@emotion/react": "^11.14.0",
+    "@emotion/styled": "^11.14.1",
     "@fontsource-variable/jetbrains-mono": "^5.3.1",
+    "@fontsource/roboto": "^5.3.1",
+    "@mui/icons-material": "^9.6.0",
+    "@mui/material": "^9.6.0",
+    "@mui/x-data-grid": "^9.19.0",
     "react": "^19.3.1",
     "react-dom": "^19.3.1",
     "react-router-dom": "^7.18.7"

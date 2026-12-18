@@ -7,22 +7,23 @@ An admin writes the secrets in a web UI, and backend services read them at start
 - **Scoped credentials.** Each client credential reads only one application's secrets, in one environment.
 - **Encrypted everywhere.** HTTPS with HSTS. Passwords and values are encrypted in the browser before they're sent.
   Values are stored AES-256-GCM encrypted; passwords and client secrets as BCrypt hashes. Every change and read is audited.
-- **Admin console.** The same console design as the other platform apps (Red Skull, PGaas), in dark and light, with
-  a lime accent. Each application has an environment switch and three tabs: Secrets, Credentials and Connect.
-  Destructive actions ask first, and deleting an application asks you to type its name.
+- **Admin console.** Built with Material UI in the Material Design look, dark and light, with a lime accent. A top
+  app bar, applications as cards, and each application with an environment switch and three tabs: Secrets,
+  Credentials and Connect. Tables sort, filter and search. Destructive actions ask first, and deleting an application
+  asks you to type its name.
 
-![Applications, with secret counts per environment](docs/screenshots/02-applications.png)
+![Applications as cards, with secret counts per environment](docs/screenshots/02-applications.png)
 
-| Secrets (values always masked) | Connect a service |
+| Secrets (values always masked) | Sorted and searched |
 |---|---|
-| ![Secrets for one environment](docs/screenshots/03-secrets-dev.png) | ![Connect tab: what a service needs, with a curl example](docs/screenshots/12-connect.png) |
-| **Delete application (type its name)** | **Light theme, collapsed sidebar** |
-| ![Delete dialog that asks for the application's name](docs/screenshots/13-confirm-delete-app.png) | ![Prod secrets in the light theme with the sidebar folded](docs/screenshots/09-secrets-prod-light-collapsed.png) |
+| ![Secrets for one environment](docs/screenshots/03-secrets-dev.png) | ![Secrets sorted by last update and searched for DB_](docs/screenshots/05-secrets-sorted-filtered.png) |
+| **Delete application (type its name)** | **Light theme** |
+| ![Delete dialog that asks for the application's name](docs/screenshots/13-confirm-delete-app.png) | ![Secrets in the light theme](docs/screenshots/17-secrets-light.png) |
 
 > ⚠️ Every password, key and credential in this repository is a **dummy value** for local development. Replace them
 > all before real use ([production checklist](docs/production.md)).
 
-See all 13 screenshots on one page: [docs/screenshots.md](docs/screenshots.md).
+See all 19 screenshots on one page: [docs/screenshots.md](docs/screenshots.md).
 
 ## Run it
 

@@ -189,6 +189,16 @@ class VaultFlowTest {
         assertThat(page1.get("items").get(0).get("id").asLong())
                 .isNotIn(page0.get("items").get(0).get("id").asLong(), page0.get("items").get(1).get("id").asLong());
 
+        // order=asc: oldest first, so its first event is the last one of the newest-first list
+        JsonNode oldest = mapper.readTree(mvc.perform(get("/api/admin/audit/page?order=asc&size=100").header("Authorization", token))
+                .andExpect(status().isOk()).andReturn().getResponse().getContentAsString());
+        JsonNode newest = mapper.readTree(mvc.perform(get("/api/admin/audit/page?size=100").header("Authorization", token))
+                .andExpect(status().isOk()).andReturn().getResponse().getContentAsString());
+        assertThat(oldest.get("items").get(0).get("timestamp").asText())
+                .isLessThanOrEqualTo(oldest.get("items").get(1).get("timestamp").asText());
+        assertThat(oldest.get("items").get(0).get("id").asLong())
+                .isEqualTo(newest.get("items").get(newest.get("items").size() - 1).get("id").asLong());
+
         // filters
         JsonNode clientQa = mapper.readTree(mvc.perform(get("/api/admin/audit/page?actorType=client&env=qa&size=100")
                         .header("Authorization", token))

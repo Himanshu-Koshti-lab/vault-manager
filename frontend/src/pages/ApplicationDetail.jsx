@@ -1,20 +1,66 @@
-import { useCallback, useEffect, useState } from 'react'
-import { useNavigate, useOutletContext, useParams, useSearchParams } from 'react-router-dom'
+import { useCallback, useEffect, useMemo, useState } from 'react'
+import { Link as RouterLink, useNavigate, useOutletContext, useParams, useSearchParams } from 'react-router-dom'
+import Alert from '@mui/material/Alert'
+import Box from '@mui/material/Box'
+import Breadcrumbs from '@mui/material/Breadcrumbs'
+import Button from '@mui/material/Button'
+import Card from '@mui/material/Card'
+import CardContent from '@mui/material/CardContent'
+import Chip from '@mui/material/Chip'
+import Dialog from '@mui/material/Dialog'
+import DialogActions from '@mui/material/DialogActions'
+import DialogContent from '@mui/material/DialogContent'
+import DialogTitle from '@mui/material/DialogTitle'
+import Grid from '@mui/material/Grid'
+import IconButton from '@mui/material/IconButton'
+import Link from '@mui/material/Link'
+import Skeleton from '@mui/material/Skeleton'
+import Stack from '@mui/material/Stack'
+import Tab from '@mui/material/Tab'
+import Tabs from '@mui/material/Tabs'
+import TextField from '@mui/material/TextField'
+import ToggleButton from '@mui/material/ToggleButton'
+import ToggleButtonGroup from '@mui/material/ToggleButtonGroup'
+import Tooltip from '@mui/material/Tooltip'
+import Typography from '@mui/material/Typography'
+import { DataGrid, GridActionsCellItem } from '@mui/x-data-grid'
+import AddIcon from '@mui/icons-material/Add'
+import BlockIcon from '@mui/icons-material/Block'
+import CheckIcon from '@mui/icons-material/CheckCircleOutlined'
+import ContentCopyIcon from '@mui/icons-material/ContentCopy'
+import DeleteIcon from '@mui/icons-material/DeleteOutlined'
+import EditIcon from '@mui/icons-material/EditOutlined'
+import KeyIcon from '@mui/icons-material/KeyOutlined'
+import LockIcon from '@mui/icons-material/LockOutlined'
 import { api, fmt } from '../api'
 import { Confirm, useToast } from '../components/Feedback'
-import Modal from '../components/Modal'
 import SecretInput from '../components/SecretInput'
+import { AppAvatar, EnvChip } from '../components/ui'
 import { ENVS, totalSecrets } from '../envs'
+import { MONO } from '../theme'
 
 // Address consumer services use to reach the vault API. The backend serves the UI too, so by default that
 // is the UI's own origin; set VITE_PUBLIC_VAULT_URL at build time when services use another address.
 const VAULT_URL = import.meta.env.VITE_PUBLIC_VAULT_URL || window.location.origin
 
 const TABS = [['secrets', 'Secrets'], ['credentials', 'Credentials'], ['connect', 'Connect']]
+const date = (v) => (v ? new Date(v) : null)
+
+/** Shared DataGrid setup: sortable and filterable columns, a toolbar with quick search, no row selection. */
+const gridProps = {
+  showToolbar: true,
+  disableRowSelectionOnClick: true,
+  autoHeight: true,
+  density: 'standard',
+  pageSizeOptions: [10, 25, 50],
+  initialState: { pagination: { paginationModel: { pageSize: 10 } } },
+  slotProps: { toolbar: { showQuickFilter: true, quickFilterProps: { debounceMs: 200 } } },
+  sx: { borderRadius: '16px', bgcolor: 'background.paper', '& .MuiDataGrid-cell:focus, & .MuiDataGrid-columnHeader:focus': { outlineOffset: -2 } },
+}
 
 /**
- * One application: the environment is picked in the header, then one tab at a time (Secrets, Credentials, Connect),
- * and the danger zone at the bottom. Environment and tab are in the URL (?env=prod&tab=credentials).
+ * One application: environment in the header, then one tab at a time (Secrets, Credentials, Connect), and the danger
+ * zone at the bottom. Environment and tab are in the URL (?env=prod&tab=credentials).
  */
 export default function ApplicationDetail() {
   const { appId } = useParams()
@@ -36,62 +82,70 @@ export default function ApplicationDetail() {
 
   const loadApp = useCallback(() => api.getApp(appId).then((a) => { setApp(a); setError('') }).catch((e) => setError(e.message)), [appId])
   useEffect(() => { setApp(null); loadApp() }, [loadApp])
-  // Credentials of the selected environment: their count shows on the tab.
   const loadCreds = useCallback(() => api.listCredentials(appId, env).then(setCreds).catch((e) => setError(e.message)), [appId, env])
   useEffect(() => { setCreds(null); loadCreds() }, [loadCreds])
-  // A change of secrets updates the header and the counts in the sidebar.
   const changed = () => { loadApp(); reloadApps() }
 
-  if (!app) return error ? <div className="banner bad">{error}</div> : <p className="muted">loading<span className="cursor" /></p>
+  if (!app) return error ? <Alert severity="error">{error}</Alert> : <Skeleton variant="rounded" height={180} sx={{ borderRadius: '16px' }} />
 
   const counts = { secrets: app.secretCounts?.[env] ?? 0, credentials: creds?.length }
   return (
-    <div className="page">
-      <div className="card app-head">
-        <div className="app-head-top">
-          <span className="app-glyph" aria-hidden="true">{app.name[0].toUpperCase()}</span>
-          <div className="app-head-main">
-            <div className="app-head-name">{app.name}</div>
-            <div className="app-meta">
-              <span>{app.description || 'No description'}</span>
-              <span>{totalSecrets(app)} secrets</span>
-              <span>created {fmt(app.createdAt)}</span>
-            </div>
-          </div>
-          <div className="env-switch" role="group" aria-label="Environment">
-            <span className="faint small">Environment</span>
-            <div className="seg-toggle">
-              {ENVS.map((e) => (
-                <button key={e} type="button" className={e === env ? 'on' : ''} aria-pressed={e === env} onClick={() => go({ env: e })}>
-                  <span className={`tag env-${e}`}>{e}</span> {app.secretCounts?.[e] ?? 0}
-                </button>
-              ))}
-            </div>
-          </div>
-        </div>
-        <nav className="page-tabs" aria-label="Sections">
-          {TABS.map(([t, label]) => (
-            <button key={t} type="button" className={t === tab ? 'active' : ''} aria-current={t === tab ? 'page' : undefined} onClick={() => go({ tab: t })}>
-              {label}{counts[t] !== undefined && <span className="count">{counts[t]}</span>}
-            </button>
-          ))}
-        </nav>
-      </div>
-      {error && <div className="banner bad">{error}</div>}
+    <Stack spacing={3}>
+      <Breadcrumbs aria-label="Where you are">
+        <Link component={RouterLink} to="/" underline="hover" color="inherit">Applications</Link>
+        <Typography color="text.primary" className="mono">{app.name}</Typography>
+      </Breadcrumbs>
+
+      <Card>
+        <CardContent sx={{ pb: 0 }}>
+          <Stack direction={{ xs: 'column', md: 'row' }} spacing={2} sx={{ alignItems: { md: 'center' } }}>
+            <Stack direction="row" spacing={2} sx={{ alignItems: 'center', flex: 1, minWidth: 0 }}>
+              <AppAvatar name={app.name} size={52} />
+              <Box sx={{ minWidth: 0 }}>
+                <Typography variant="h5" component="h1" className="mono" noWrap>{app.name}</Typography>
+                <Typography variant="body2" color="text.secondary">
+                  {app.description || 'No description'} · {totalSecrets(app)} secrets · created {fmt(app.createdAt)}
+                </Typography>
+              </Box>
+            </Stack>
+            <Stack spacing={0.5} sx={{ alignItems: { md: 'flex-end' } }}>
+              <Typography variant="caption" color="text.secondary">Environment</Typography>
+              <ToggleButtonGroup exclusive size="small" value={env} onChange={(_, v) => v && go({ env: v })} aria-label="Environment">
+                {ENVS.map((e) => (
+                  <ToggleButton key={e} value={e} sx={{ px: 1.5, gap: 1, textTransform: 'none' }} aria-label={`${e}: ${app.secretCounts?.[e] ?? 0} secrets`}>
+                    <EnvChip env={e} /> {app.secretCounts?.[e] ?? 0}
+                  </ToggleButton>
+                ))}
+              </ToggleButtonGroup>
+            </Stack>
+          </Stack>
+          <Tabs value={tab} onChange={(_, t) => go({ tab: t })} sx={{ mt: 2 }} aria-label="Sections">
+            {TABS.map(([t, label]) => (
+              <Tab key={t} value={t} iconPosition="end"
+                label={label} icon={counts[t] !== undefined ? <Chip size="small" label={counts[t]} sx={{ height: 20 }} /> : undefined} />
+            ))}
+          </Tabs>
+        </CardContent>
+      </Card>
+      {error && <Alert severity="error">{error}</Alert>}
 
       {tab === 'secrets' && <SecretsPanel appId={appId} env={env} onChanged={changed} />}
       {tab === 'credentials' && <CredentialsPanel appId={appId} env={env} creds={creds} reload={loadCreds} />}
       {tab === 'connect' && <ConnectPanel app={app} env={env} creds={creds} onCredentials={() => go({ tab: 'credentials' })} />}
 
-      <section className="card danger-zone" aria-label="Danger zone">
-        <div className="panel">
-          <div className="dz-text">
-            <h3>Danger zone</h3>
-            <p>Deleting <b>{app.name}</b> removes all its secrets and client credentials, in every environment. Services using it lose access at once.</p>
-          </div>
-          <button className="danger" onClick={() => setDeleting(true)}>Delete application</button>
-        </div>
-      </section>
+      <Card variant="outlined" sx={{ borderColor: 'error.main' }} component="section" aria-label="Danger zone">
+        <CardContent>
+          <Stack direction={{ xs: 'column', sm: 'row' }} spacing={2} sx={{ alignItems: { sm: 'center' } }}>
+            <Box sx={{ flex: 1 }}>
+              <Typography variant="subtitle1" color="error" sx={{ fontWeight: 600 }}>Danger zone</Typography>
+              <Typography variant="body2" color="text.secondary">
+                Deleting <b>{app.name}</b> removes all its secrets and client credentials, in every environment. Services using it lose access at once.
+              </Typography>
+            </Box>
+            <Button variant="outlined" color="error" startIcon={<DeleteIcon />} onClick={() => setDeleting(true)}>Delete application</Button>
+          </Stack>
+        </CardContent>
+      </Card>
 
       {deleting && (
         <Confirm title={`Delete ${app.name}?`} confirmLabel="Delete application" requireText={app.name}
@@ -102,10 +156,10 @@ export default function ApplicationDetail() {
             toast(`Deleted ${app.name} with all its secrets and credentials`)
             navigate('/')
           }}>
-          <p>This deletes <b>{totalSecrets(app)}</b> secrets and every client credential of <b>{app.name}</b>, in dev, qa and prod. It cannot be undone.</p>
+          This deletes <b>{totalSecrets(app)}</b> secrets and every client credential of <b>{app.name}</b>, in dev, qa and prod. It cannot be undone.
         </Confirm>
       )}
-    </div>
+    </Stack>
   )
 }
 
@@ -117,53 +171,43 @@ function SecretsPanel({ appId, env, onChanged }) {
   const [error, setError] = useState('')
   const [editing, setEditing] = useState(null) // key being updated, or '' for new
   const [removing, setRemoving] = useState(null)
-  const [filter, setFilter] = useState('')
 
   const load = useCallback(() => api.listSecrets(appId, env).then(setSecrets).catch((e) => setError(e.message)), [appId, env])
   useEffect(() => { setError(''); setSecrets(null); load() }, [load])
-
   const saved = (msg) => { setEditing(null); toast(msg); load(); onChanged() }
-  const list = secrets ?? []
-  const shown = list.filter((s) => s.key.toLowerCase().includes(filter.toLowerCase()))
+
+  const columns = useMemo(() => [
+    { field: 'key', headerName: 'Key', flex: 1.2, minWidth: 180, renderCell: (p) => <Box component="span" sx={{ fontFamily: MONO, fontWeight: 600 }}>{p.value}</Box> },
+    { field: 'value', headerName: 'Value', flex: 1, minWidth: 140, sortable: false, filterable: false, disableColumnMenu: true,
+      renderCell: () => (
+        <Tooltip title="Hidden: values cannot be viewed">
+          <Box component="span" sx={{ display: 'inline-flex', alignItems: 'center', gap: 0.75, color: 'text.disabled' }}>
+            <LockIcon sx={{ fontSize: 16 }} />••••••••••
+          </Box>
+        </Tooltip>
+      ) },
+    { field: 'version', headerName: 'Version', type: 'number', width: 100, renderCell: (p) => <Chip size="small" variant="outlined" label={`v${p.value}`} /> },
+    { field: 'updatedAt', headerName: 'Last updated', type: 'dateTime', flex: 1, minWidth: 190, valueGetter: date, valueFormatter: (v) => fmt(v) },
+    { field: 'updatedBy', headerName: 'By', width: 120 },
+    { field: 'actions', type: 'actions', headerName: '', width: 100, getActions: (p) => [
+      <GridActionsCellItem key="u" icon={<EditIcon />} label={`Update ${p.row.key}`} onClick={() => setEditing(p.row.key)} />,
+      <GridActionsCellItem key="d" icon={<DeleteIcon color="error" />} label={`Delete ${p.row.key}`} onClick={() => setRemoving(p.row.key)} />,
+    ] },
+  ], [])
 
   return (
-    <section className="page" aria-label="Secrets">
-      <div className="section-head">
-        <p className="section-note flat">Values are write-only: encrypted at rest, they can be replaced but never viewed here.</p>
-        <div className="toolbar">
-          <input className="search" type="search" placeholder="Filter keys…" value={filter} onChange={(e) => setFilter(e.target.value)} aria-label="Filter keys" />
-          <button className="primary" onClick={() => setEditing('')}>+ Add secret</button>
-        </div>
-      </div>
-      {error && <div className="banner bad">{error}</div>}
-      <div className="grid-wrap">
-        <table className="grid">
-          <thead>
-            <tr><th>Key</th><th>Value</th><th>Version</th><th>Last updated</th><th>By</th><th /></tr>
-          </thead>
-          <tbody>
-            {!secrets && !error && <tr><td colSpan={6} className="empty-row">loading<span className="cursor" /></td></tr>}
-            {secrets && shown.length === 0 && (
-              <tr><td colSpan={6} className="empty-row">
-                {filter ? 'No key matches this filter.' : <>No secrets in {env} yet. <button className="mini" onClick={() => setEditing('')}>Add the first one</button></>}
-              </td></tr>
-            )}
-            {shown.map((s) => (
-              <tr key={s.key}>
-                <td><code className="key">{s.key}</code></td>
-                <td className="masked" title="Hidden: values cannot be viewed">••••••••••••</td>
-                <td><span className="tag">v{s.version}</span></td>
-                <td className="muted">{fmt(s.updatedAt)}</td>
-                <td>{s.updatedBy}</td>
-                <td className="row-actions">
-                  <button className="mini" onClick={() => setEditing(s.key)}>Update</button>
-                  <button className="mini danger" onClick={() => setRemoving(s.key)}>Delete</button>
-                </td>
-              </tr>
-            ))}
-          </tbody>
-        </table>
-      </div>
+    <Stack spacing={2} component="section" aria-label="Secrets">
+      <Stack direction={{ xs: 'column', sm: 'row' }} spacing={2} sx={{ alignItems: { sm: 'center' } }}>
+        <Stack direction="row" spacing={1} sx={{ alignItems: 'center', flex: 1, color: 'text.secondary' }}>
+          <LockIcon fontSize="small" />
+          <Typography variant="body2">Values are write-only: encrypted at rest, they can be replaced but never viewed here.</Typography>
+        </Stack>
+        <Button variant="contained" startIcon={<AddIcon />} onClick={() => setEditing('')}>Add secret</Button>
+      </Stack>
+      {error && <Alert severity="error">{error}</Alert>}
+      <DataGrid {...gridProps} rows={secrets ?? []} columns={columns} getRowId={(r) => r.key} loading={!secrets && !error}
+        initialState={{ ...gridProps.initialState, sorting: { sortModel: [{ field: 'key', sort: 'asc' }] } }}
+        localeText={{ noRowsLabel: `No secrets in ${env} yet` }} aria-label={`Secrets in ${env}`} />
       {editing !== null && (
         <SecretForm appId={appId} env={env} secretKey={editing} onClose={() => setEditing(null)} onSaved={saved} />
       )}
@@ -174,10 +218,10 @@ function SecretsPanel({ appId, env, onChanged }) {
             toast(`Deleted ${removing} from ${env}`)
             load(); onChanged()
           }}>
-          <p>Removes <code>{removing}</code> from <span className={`tag env-${env}`}>{env}</span>. Services reading it stop receiving it at their next start.</p>
+          Removes <code>{removing}</code> from <EnvChip env={env} />. Services reading it stop receiving it at their next start.
         </Confirm>
       )}
-    </section>
+    </Stack>
   )
 }
 
@@ -204,23 +248,23 @@ function SecretForm({ appId, env, secretKey, onClose, onSaved }) {
   }
 
   return (
-    <Modal title={isNew ? `Add secret to ${env.toUpperCase()}` : `Update ${secretKey} (${env.toUpperCase()})`} onClose={onClose}>
-      <form className="form" onSubmit={submit}>
-        {error && <div className="banner bad">{error}</div>}
-        <label className="field">Key
-          <input value={key} onChange={(e) => setKey(e.target.value)} disabled={!isNew} placeholder="DB_PASSWORD" autoFocus={isNew} required />
-        </label>
-        <label className="field">{isNew ? 'Value' : 'New value'}
-          <SecretInput value={value} onChange={setValue} autoFocus={!isNew} />
-        </label>
-        {!isNew && <p className="login-note">The current value is not shown. Saving replaces it and bumps the version.</p>}
-        <p className="secure-note">Encrypted in your browser before it is sent. Only the vault server can read it.</p>
-        <div className="form-actions">
-          <button type="button" className="ghost" onClick={onClose}>Cancel</button>
-          <button type="submit" className="primary" disabled={busy || !value}>{isNew ? 'Add secret' : 'Save new value'}</button>
-        </div>
-      </form>
-    </Modal>
+    <Dialog open onClose={onClose} maxWidth="sm" fullWidth slotProps={{ paper: { component: 'form', onSubmit: submit } }}>
+      <DialogTitle>{isNew ? <>Add secret to <EnvChip env={env} /></> : <>Update <code>{secretKey}</code> in <EnvChip env={env} /></>}</DialogTitle>
+      <DialogContent>
+        <Stack spacing={2} sx={{ pt: 1 }}>
+          {error && <Alert severity="error">{error}</Alert>}
+          <TextField label="Key" value={key} onChange={(e) => setKey(e.target.value)} disabled={!isNew} placeholder="DB_PASSWORD"
+            autoFocus={isNew} required fullWidth slotProps={{ htmlInput: { className: 'mono', 'data-field': 'key' } }} />
+          <SecretInput label={isNew ? 'Value' : 'New value'} value={value} onChange={setValue} autoFocus={!isNew} />
+          {!isNew && <Typography variant="body2" color="text.secondary">The current value is not shown. Saving replaces it and bumps the version.</Typography>}
+          <Alert severity="info" icon={<LockIcon fontSize="inherit" />}>Encrypted in your browser before it is sent. Only the vault server can read it.</Alert>
+        </Stack>
+      </DialogContent>
+      <DialogActions sx={{ px: 3, pb: 2.5 }}>
+        <Button onClick={onClose}>Cancel</Button>
+        <Button type="submit" variant="contained" disabled={busy || !value}>{isNew ? 'Add secret' : 'Save new value'}</Button>
+      </DialogActions>
+    </Dialog>
   )
 }
 
@@ -233,55 +277,50 @@ function CredentialsPanel({ appId, env, creds, reload }) {
   const [revoking, setRevoking] = useState(null)
   const [label, setLabel] = useState('')
 
-  const create = async () => {
+  const create = async (e) => {
+    e.preventDefault()
     try {
       setCreated(await api.createCredential(appId, env, label.trim() || null))
       setLabel('')
       reload()
-    } catch (e) { setError(e.message) }
+    } catch (err) { setError(err.message) }
   }
-  const toggle = async (c) => {
+  const toggle = useCallback(async (c) => {
     try {
       await api.toggleCredential(appId, c.clientId, !c.enabled)
       toast(`${c.enabled ? 'Disabled' : 'Enabled'} ${c.clientId}`)
       reload()
-    } catch (e) { toast(e.message, 'bad') }
-  }
+    } catch (err) { toast(err.message, 'error') }
+  }, [appId, reload, toast])
+
+  const columns = useMemo(() => [
+    { field: 'clientId', headerName: 'Client ID', flex: 1.3, minWidth: 220, renderCell: (p) => <Box component="span" sx={{ fontFamily: MONO }}>{p.value}</Box> },
+    { field: 'label', headerName: 'Label', flex: 1, minWidth: 140, valueFormatter: (v) => v || '—' },
+    { field: 'status', headerName: 'Status', type: 'singleSelect', valueOptions: ['active', 'disabled'], width: 120,
+      valueGetter: (_, row) => (row.enabled ? 'active' : 'disabled'),
+      renderCell: (p) => <Chip size="small" label={p.value} color={p.value === 'active' ? 'success' : 'default'} variant="outlined" /> },
+    { field: 'createdAt', headerName: 'Created', type: 'dateTime', flex: 1, minWidth: 180, valueGetter: date, valueFormatter: (v) => fmt(v) },
+    { field: 'lastUsedAt', headerName: 'Last used', type: 'dateTime', flex: 1, minWidth: 180, valueGetter: date, valueFormatter: (v) => (v ? fmt(v) : 'never') },
+    { field: 'actions', type: 'actions', headerName: '', width: 100, getActions: (p) => [
+      <GridActionsCellItem key="t" icon={p.row.enabled ? <BlockIcon /> : <CheckIcon />} label={p.row.enabled ? `Disable ${p.row.clientId}` : `Enable ${p.row.clientId}`} onClick={() => toggle(p.row)} />,
+      <GridActionsCellItem key="r" icon={<DeleteIcon color="error" />} label={`Revoke ${p.row.clientId}`} onClick={() => setRevoking(p.row)} />,
+    ] },
+  ], [toggle])
 
   return (
-    <section className="page" aria-label="Client credentials">
-      <div className="section-head">
-        <p className="section-note flat">Give these to the backend service. A credential reads only <b>{env}</b> secrets of this application.</p>
-        <div className="toolbar">
-          <input className="search" placeholder="Label (optional)" value={label} onChange={(e) => setLabel(e.target.value)} aria-label="Credential label" />
-          <button className="primary" onClick={create}>Generate credential</button>
-        </div>
-      </div>
-      {error && <div className="banner bad">{error}</div>}
-      <div className="grid-wrap">
-        <table className="grid">
-          <thead>
-            <tr><th>Client ID</th><th>Label</th><th>Status</th><th>Created</th><th>Last used</th><th /></tr>
-          </thead>
-          <tbody>
-            {!creds && <tr><td colSpan={6} className="empty-row">loading<span className="cursor" /></td></tr>}
-            {creds?.length === 0 && <tr><td colSpan={6} className="empty-row">No credentials for {env} yet. Generate one for each service that reads these secrets.</td></tr>}
-            {creds?.map((c) => (
-              <tr key={c.clientId}>
-                <td><code>{c.clientId}</code></td>
-                <td>{c.label || <span className="faint">—</span>}</td>
-                <td><span className={`tag ${c.enabled ? 'ok' : 'off'}`}>{c.enabled ? 'active' : 'disabled'}</span></td>
-                <td className="muted">{fmt(c.createdAt)}</td>
-                <td className="muted">{fmt(c.lastUsedAt)}</td>
-                <td className="row-actions">
-                  <button className="mini" onClick={() => toggle(c)}>{c.enabled ? 'Disable' : 'Enable'}</button>
-                  <button className="mini danger" onClick={() => setRevoking(c)}>Revoke</button>
-                </td>
-              </tr>
-            ))}
-          </tbody>
-        </table>
-      </div>
+    <Stack spacing={2} component="section" aria-label="Client credentials">
+      <Stack direction={{ xs: 'column', md: 'row' }} spacing={2} component="form" onSubmit={create} sx={{ alignItems: { md: 'center' } }}>
+        <Typography variant="body2" color="text.secondary" sx={{ flex: 1 }}>
+          Give these to the backend service. A credential reads only <b>{env}</b> secrets of this application.
+        </Typography>
+        <TextField label="Label (optional)" value={label} onChange={(e) => setLabel(e.target.value)} sx={{ minWidth: 240 }}
+          slotProps={{ htmlInput: { 'aria-label': 'Credential label' } }} />
+        <Button type="submit" variant="contained" startIcon={<KeyIcon />}>Generate credential</Button>
+      </Stack>
+      {error && <Alert severity="error">{error}</Alert>}
+      <DataGrid {...gridProps} rows={creds ?? []} columns={columns} getRowId={(r) => r.clientId} loading={!creds}
+        initialState={{ ...gridProps.initialState, sorting: { sortModel: [{ field: 'createdAt', sort: 'desc' }] } }}
+        localeText={{ noRowsLabel: `No credentials for ${env} yet` }} aria-label={`Credentials for ${env}`} />
       {created && <NewCredential cred={created} onClose={() => setCreated(null)} />}
       {revoking && (
         <Confirm title={`Revoke ${revoking.clientId}?`} confirmLabel="Revoke credential" onClose={() => setRevoking(null)}
@@ -290,32 +329,51 @@ function CredentialsPanel({ appId, env, creds, reload }) {
             toast(`Revoked ${revoking.clientId}`)
             reload()
           }}>
-          <p>Services using <code>{revoking.clientId}</code>{revoking.label && <> ({revoking.label})</>} lose access to the <b>{env}</b> secrets immediately. To pause it instead, use Disable.</p>
+          Services using <code>{revoking.clientId}</code>{revoking.label && <> ({revoking.label})</>} lose access to the <b>{env}</b> secrets immediately. To pause it instead, disable it.
         </Confirm>
       )}
-    </section>
+    </Stack>
+  )
+}
+
+function CopyRow({ label, value, secret }) {
+  const [copied, setCopied] = useState(false)
+  return (
+    <Stack spacing={0.5}>
+      <Typography variant="caption" color="text.secondary">{label}</Typography>
+      <Stack direction="row" spacing={1} sx={{ alignItems: 'center', p: 1, pl: 1.5, borderRadius: '12px', border: 1, borderColor: secret ? 'warning.main' : 'divider', bgcolor: 'action.hover', }}>
+        <Typography className="mono" variant="body2" sx={{ flex: 1, overflowWrap: 'anywhere' }}>{value}</Typography>
+        <Tooltip title={copied ? 'Copied' : 'Copy'}>
+          <IconButton size="small" aria-label={`Copy ${label}`} onClick={async () => { await navigator.clipboard?.writeText(value); setCopied(true) }}>
+            {copied ? <CheckIcon fontSize="small" color="success" /> : <ContentCopyIcon fontSize="small" />}
+          </IconButton>
+        </Tooltip>
+      </Stack>
+    </Stack>
   )
 }
 
 function NewCredential({ cred, onClose }) {
-  const [copied, setCopied] = useState('')
-  const copy = async (label, text) => {
-    await navigator.clipboard?.writeText(text)
-    setCopied(label)
-  }
   return (
-    <Modal title="Credential created" onClose={onClose}>
-      <div className="banner warn">Copy the client secret now. It is stored as a BCrypt hash and <b>cannot be shown again</b>.</div>
-      <dl className="kv">
-        <dt>Vault URL</dt><dd><code>{VAULT_URL}</code></dd>
-        <dt>Client ID</dt>
-        <dd><code>{cred.clientId}</code> <button className="mini" onClick={() => copy('id', cred.clientId)}>{copied === 'id' ? 'Copied' : 'Copy'}</button></dd>
-        <dt>Client secret</dt>
-        <dd><code className="secret">{cred.clientSecret}</code> <button className="mini" onClick={() => copy('secret', cred.clientSecret)}>{copied === 'secret' ? 'Copied' : 'Copy'}</button></dd>
-        <dt>Scope</dt><dd>{cred.application} <span className={`tag env-${cred.environment}`}>{cred.environment}</span></dd>
-      </dl>
-      <div className="form-actions"><button className="primary" onClick={onClose}>I have saved it</button></div>
-    </Modal>
+    <Dialog open onClose={onClose} maxWidth="sm" fullWidth>
+      <DialogTitle>Credential created</DialogTitle>
+      <DialogContent>
+        <Stack spacing={2}>
+          <Alert severity="warning">Copy the client secret now. It is stored as a BCrypt hash and <b>cannot be shown again</b>.</Alert>
+          <CopyRow label="Vault URL" value={VAULT_URL} />
+          <CopyRow label="Client ID" value={cred.clientId} />
+          <CopyRow label="Client secret" value={cred.clientSecret} secret />
+          <Stack direction="row" spacing={1} sx={{ alignItems: 'center' }}>
+            <Typography variant="body2" color="text.secondary">Scope</Typography>
+            <Typography variant="body2" className="mono">{cred.application}</Typography>
+            <EnvChip env={cred.environment} />
+          </Stack>
+        </Stack>
+      </DialogContent>
+      <DialogActions sx={{ px: 3, pb: 2.5 }}>
+        <Button variant="contained" onClick={onClose}>I have saved it</Button>
+      </DialogActions>
+    </Dialog>
   )
 }
 
@@ -327,23 +385,40 @@ function ConnectPanel({ app, env, creds, onCredentials }) {
   -H "X-Vault-Client-Id: <client-id-for-${env}>" \\
   -H "X-Vault-Client-Secret: <client-secret>"`
   return (
-    <section className="two-col" aria-label="Connect a service">
-      <div className="card panel">
-        <h3>Read the secrets from a backend</h3>
-        <p>A service reads <b>{app.name}</b>'s <span className={`tag env-${env}`}>{env}</span> secrets once at startup, with a client id and secret for this environment.</p>
-        <pre>{snippet}</pre>
-        <p>For Spring Boot, Java, Node.js, Python, Docker and Kubernetes, see <code>docs/consumer-integration.md</code> in the repository.</p>
-      </div>
-      <div className="card panel">
-        <h3>What the service needs</h3>
-        <dl className="kv">
-          <dt>Vault URL</dt><dd><code>{VAULT_URL}</code></dd>
-          <dt>Application</dt><dd><code>{app.name}</code></dd>
-          <dt>Environment</dt><dd><span className={`tag env-${env}`}>{env}</span></dd>
-          <dt>Credentials</dt>
-          <dd>{creds ? `${active} active of ${creds.length}` : '…'} <button className="mini" onClick={onCredentials}>{creds?.length ? 'Manage' : 'Generate one'}</button></dd>
-        </dl>
-      </div>
-    </section>
+    <Grid container spacing={2} component="section" aria-label="Connect a service">
+      <Grid size={{ xs: 12, md: 7 }}>
+        <Card sx={{ height: '100%' }}>
+          <CardContent>
+            <Stack spacing={2}>
+              <Typography variant="h6">Read the secrets from a backend</Typography>
+              <Typography variant="body2" color="text.secondary">
+                A service reads <b>{app.name}</b>'s <EnvChip env={env} /> secrets once at startup, with a client id and secret for this environment.
+              </Typography>
+              <Box component="pre" className="mono" sx={{ m: 0, p: 2, borderRadius: '12px', bgcolor: 'action.hover', overflowX: 'auto', fontSize: 13, lineHeight: 1.6 }}>{snippet}</Box>
+              <Typography variant="body2" color="text.secondary">
+                For Spring Boot, Java, Node.js, Python, Docker and Kubernetes, see <code>docs/consumer-integration.md</code> in the repository.
+              </Typography>
+            </Stack>
+          </CardContent>
+        </Card>
+      </Grid>
+      <Grid size={{ xs: 12, md: 5 }}>
+        <Card sx={{ height: '100%' }}>
+          <CardContent>
+            <Stack spacing={2}>
+              <Typography variant="h6">What the service needs</Typography>
+              <CopyRow label="Vault URL" value={VAULT_URL} />
+              <CopyRow label="Application" value={app.name} />
+              <Stack direction="row" spacing={1} sx={{ alignItems: 'center' }}><Typography variant="body2" color="text.secondary">Environment</Typography><EnvChip env={env} /></Stack>
+              <Stack direction="row" spacing={1} sx={{ alignItems: 'center' }}>
+                <Typography variant="body2" color="text.secondary">Credentials</Typography>
+                <Typography variant="body2">{creds ? `${active} active of ${creds.length}` : '…'}</Typography>
+                <Button size="small" onClick={onCredentials}>{creds?.length ? 'Manage' : 'Generate one'}</Button>
+              </Stack>
+            </Stack>
+          </CardContent>
+        </Card>
+      </Grid>
+    </Grid>
   )
 }

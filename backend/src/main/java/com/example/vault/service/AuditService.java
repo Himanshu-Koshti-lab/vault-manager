@@ -48,16 +48,22 @@ public class AuditService {
 
     public static final int MAX_PAGE_SIZE = 100;
 
+    /** One page of events, newest first. */
+    public AuditPage page(int page, int size, String q, String actorType, Environment env, String action) {
+        return page(page, size, q, actorType, env, action, false);
+    }
+
     /**
-     * One page of events, newest first. All filters are optional: {@code q} matches actor, action,
-     * application or details (case-insensitive); the others must match exactly.
+     * One page of events, newest first, or oldest first when {@code oldestFirst}. All filters are optional:
+     * {@code q} matches actor, action, application or details (case-insensitive); the others must match exactly.
      */
     @Transactional(readOnly = true)
-    public AuditPage page(int page, int size, String q, String actorType, Environment env, String action) {
+    public AuditPage page(int page, int size, String q, String actorType, Environment env, String action, boolean oldestFirst) {
         int safeSize = Math.min(Math.max(size, 1), MAX_PAGE_SIZE);
         int safePage = Math.max(page, 0);
+        Sort.Direction dir = oldestFirst ? Sort.Direction.ASC : Sort.Direction.DESC;
         Page<AuditEvent> result = repo.findAll(filter(q, actorType, env, action),
-                PageRequest.of(safePage, safeSize, Sort.by(Sort.Order.desc("timestamp"), Sort.Order.desc("id"))));
+                PageRequest.of(safePage, safeSize, Sort.by(new Sort.Order(dir, "timestamp"), new Sort.Order(dir, "id"))));
         return new AuditPage(result.map(AuditService::view).getContent(), safePage, safeSize,
                 result.getTotalElements(), result.getTotalPages(), repo.findDistinctActions());
     }

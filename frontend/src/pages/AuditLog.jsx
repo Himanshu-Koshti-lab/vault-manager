@@ -1,13 +1,31 @@
 import { useEffect, useMemo, useState } from 'react'
 import { useSearchParams } from 'react-router-dom'
+import Alert from '@mui/material/Alert'
+import Box from '@mui/material/Box'
+import Button from '@mui/material/Button'
+import Card from '@mui/material/Card'
+import Chip from '@mui/material/Chip'
+import Grid from '@mui/material/Grid'
+import InputAdornment from '@mui/material/InputAdornment'
+import MenuItem from '@mui/material/MenuItem'
+import Stack from '@mui/material/Stack'
+import TextField from '@mui/material/TextField'
+import ToggleButton from '@mui/material/ToggleButton'
+import ToggleButtonGroup from '@mui/material/ToggleButtonGroup'
+import Typography from '@mui/material/Typography'
+import { DataGrid } from '@mui/x-data-grid'
+import RefreshIcon from '@mui/icons-material/Refresh'
+import SearchIcon from '@mui/icons-material/Search'
 import { api } from '../api'
+import { EnvChip } from '../components/ui'
 import { ENVS } from '../envs'
-import { Kpi } from './Applications'
+import { MONO } from '../theme'
+import { Stat } from './Applications'
 
 const PAGE_SIZES = [10, 25, 50, 100]
 const DEFAULT_SIZE = 25
 
-/** Filters and the page live in the URL, so refresh, back and shared links keep the view. */
+/** Filters, sort and page live in the URL, so refresh, back and shared links keep the view. */
 function useAuditQuery() {
   const [params, setParams] = useSearchParams()
   const query = {
@@ -17,6 +35,7 @@ function useAuditQuery() {
     actorType: params.get('actor') || '',
     env: params.get('env') || '',
     action: params.get('action') || '',
+    order: params.get('order') === 'asc' ? 'asc' : 'desc',
   }
   const update = (changes) => {
     const next = { ...query, page: 1, ...changes } // any filter change goes back to page 1
@@ -27,11 +46,18 @@ function useAuditQuery() {
     if (next.actorType) out.actor = next.actorType
     if (next.env) out.env = next.env
     if (next.action) out.action = next.action
+    if (next.order === 'asc') out.order = 'asc'
     setParams(out, { replace: !('page' in changes) })
   }
   return [query, update]
 }
 
+const actionColor = (a) => (/FAILED|DENIED|REJECT/.test(a) ? 'error' : /DELETE|REVOKE|DISABLE/.test(a) ? 'warning' : 'default')
+
+/**
+ * Audit log: every admin change, sign-in and client read. Paged, filtered and sorted on the server (the log can be
+ * large); the grid shows one page at a time.
+ */
 export default function AuditLog() {
   const [query, update] = useAuditQuery()
   const [data, setData] = useState(null)
@@ -47,11 +73,11 @@ export default function AuditLog() {
     return () => clearTimeout(t)
   }, [search]) // eslint-disable-line react-hooks/exhaustive-deps
 
-  const { page, size, q, actorType, env, action } = query
+  const { page, size, q, actorType, env, action, order } = query
   useEffect(() => {
     let live = true
     setLoading(true)
-    api.auditPage({ page: page - 1, size, q, actorType, env, action })
+    api.auditPage({ page: page - 1, size, q, actorType, env, action, order })
       .then((d) => {
         if (!live) return
         setData(d); setError('')
@@ -60,152 +86,90 @@ export default function AuditLog() {
       .catch((e) => live && setError(e.message))
       .finally(() => live && setLoading(false))
     return () => { live = false }
-  }, [page, size, q, actorType, env, action, reload]) // eslint-disable-line react-hooks/exhaustive-deps
+  }, [page, size, q, actorType, env, action, order, reload]) // eslint-disable-line react-hooks/exhaustive-deps
 
-  // headline numbers for the stat tiles (unfiltered); size=1 keeps each call tiny
+  // headline numbers (unfiltered); size=1 keeps each call tiny
   const [stats, setStats] = useState(null)
   useEffect(() => {
-    Promise.all(['', 'admin', 'client'].map((actorType) => api.auditPage({ size: 1, actorType })))
+    Promise.all(['', 'admin', 'client'].map((a) => api.auditPage({ size: 1, actorType: a })))
       .then(([all, admin, client]) => setStats({ all: all.totalItems, admin: admin.totalItems, client: client.totalItems }))
       .catch(() => setStats(null))
   }, [reload])
 
-  const groups = useMemo(() => groupByDay(data?.items ?? []), [data])
   const filtered = Boolean(q || actorType || env || action)
   const clear = () => { setSearch(''); update({ q: '', actorType: '', env: '', action: '' }) }
 
+  const columns = useMemo(() => [
+    { field: 'timestamp', headerName: 'Time', width: 200, valueFormatter: (v) => new Date(v).toLocaleString(),
+      renderCell: (p) => <Box component="span" sx={{ fontVariantNumeric: 'tabular-nums' }}>{new Date(p.value).toLocaleString()}</Box> },
+    { field: 'actor', headerName: 'Actor', flex: 1, minWidth: 200, sortable: false,
+      renderCell: (p) => (
+        <Stack direction="row" spacing={1} sx={{ alignItems: 'center', minWidth: 0 }}>
+          <Chip size="small" label={p.row.actorType.toLowerCase()} color={p.row.actorType === 'ADMIN' ? 'primary' : 'secondary'} variant="outlined" />
+          <Box component="span" sx={{ fontFamily: MONO, overflow: 'hidden', textOverflow: 'ellipsis' }}>{p.value}</Box>
+        </Stack>
+      ) },
+    { field: 'action', headerName: 'Action', width: 200, sortable: false,
+      renderCell: (p) => <Chip size="small" label={p.value} color={actionColor(p.value)} sx={{ fontFamily: MONO, fontSize: 12 }} /> },
+    { field: 'application', headerName: 'Application', width: 200, sortable: false, valueFormatter: (v) => v || '—',
+      renderCell: (p) => <Box component="span" sx={{ fontFamily: MONO, whiteSpace: 'nowrap', overflow: 'hidden', textOverflow: 'ellipsis', color: p.value ? 'text.primary' : 'text.disabled' }}>{p.value || '—'}</Box> },
+    { field: 'environment', headerName: 'Env', width: 90, sortable: false,
+      renderCell: (p) => (p.value ? <EnvChip env={p.value} /> : <Box component="span" sx={{ color: 'text.disabled' }}>—</Box>) },
+    { field: 'details', headerName: 'Details', flex: 1.6, minWidth: 240, sortable: false },
+  ], [])
+
   return (
-    <div className="page">
-      <div className={`card kpis ${filtered ? 'four' : 'three'}`}>
-        <Kpi label="Events" value={stats?.all ?? '—'} sub="recorded in total" />
-        <Kpi label="Admin" value={stats?.admin ?? '—'} sub="changes and sign-ins" />
-        <Kpi label="Client" value={stats?.client ?? '—'} sub="secret reads" />
-        {filtered && <Kpi label="Matching" value={data?.totalItems ?? '—'} sub="with these filters" />}
-      </div>
+    <Stack spacing={3}>
+      <Box>
+        <Typography variant="h4" component="h1">Audit log</Typography>
+        <Typography color="text.secondary">Every admin change, sign-in and client secret read</Typography>
+      </Box>
 
-      <div className="section-head">
-        <input className="search wide" type="search" placeholder="Search actor, action, application or details…"
-          value={search} onChange={(e) => setSearch(e.target.value)} aria-label="Search audit log" />
-        <Segmented label="Actor" value={actorType} onChange={(v) => update({ actorType: v })}
-          options={[['', 'All'], ['admin', 'Admin'], ['client', 'Client']]} />
-        <Segmented label="Environment" value={env} onChange={(v) => update({ env: v })}
-          options={[['', 'All'], ...ENVS.map((e) => [e, e])]} />
-        <select value={action} onChange={(e) => update({ action: e.target.value })} aria-label="Action">
-          <option value="">All actions</option>
-          {(data?.actions ?? []).map((a) => <option key={a} value={a}>{a}</option>)}
-        </select>
-        {filtered && <button className="ghost" onClick={clear}>Clear filters</button>}
-        <button onClick={() => setReload((n) => n + 1)} disabled={loading}>{loading ? 'Loading…' : 'Refresh'}</button>
-      </div>
+      <Grid container spacing={2}>
+        <Grid size={{ xs: 6, md: 3 }}><Stat label="Events" value={stats?.all} sub="recorded in total" /></Grid>
+        <Grid size={{ xs: 6, md: 3 }}><Stat label="Admin" value={stats?.admin} sub="changes and sign-ins" /></Grid>
+        <Grid size={{ xs: 6, md: 3 }}><Stat label="Client" value={stats?.client} sub="secret reads" /></Grid>
+        <Grid size={{ xs: 6, md: 3 }}>
+          <Stat label="Matching" value={data?.totalItems} sub={filtered ? 'with these filters' : 'no filters'} />
+        </Grid>
+      </Grid>
 
-      {error && <div className="banner bad">{error}</div>}
+      <Card variant="outlined" sx={{ p: 2 }}>
+        <Stack direction={{ xs: 'column', lg: 'row' }} spacing={2} useFlexGap sx={{ alignItems: { lg: 'center' }, flexWrap: 'wrap' }}>
+          <TextField placeholder="Search actor, action, application or details" value={search} onChange={(e) => setSearch(e.target.value)}
+            sx={{ flex: 1, minWidth: 260 }} aria-label="Search audit log"
+            slotProps={{ input: { startAdornment: <InputAdornment position="start"><SearchIcon /></InputAdornment> } }} />
+          <ToggleButtonGroup exclusive size="small" value={actorType} onChange={(_, v) => v !== null && update({ actorType: v })} aria-label="Actor">
+            <ToggleButton value="">All</ToggleButton>
+            <ToggleButton value="admin">Admin</ToggleButton>
+            <ToggleButton value="client">Client</ToggleButton>
+          </ToggleButtonGroup>
+          <ToggleButtonGroup exclusive size="small" value={env} onChange={(_, v) => v !== null && update({ env: v })} aria-label="Environment">
+            <ToggleButton value="">All envs</ToggleButton>
+            {ENVS.map((e) => <ToggleButton key={e} value={e}>{e}</ToggleButton>)}
+          </ToggleButtonGroup>
+          <TextField select label="Action" value={action} onChange={(e) => update({ action: e.target.value })} sx={{ minWidth: 200 }}>
+            <MenuItem value="">All actions</MenuItem>
+            {(data?.actions ?? []).map((a) => <MenuItem key={a} value={a}>{a}</MenuItem>)}
+          </TextField>
+          {filtered && <Button onClick={clear}>Clear filters</Button>}
+          <Button variant="outlined" startIcon={<RefreshIcon />} onClick={() => setReload((n) => n + 1)} disabled={loading}>Refresh</Button>
+        </Stack>
+      </Card>
 
-      {data && data.totalItems === 0 ? (
-        <div className="grid-wrap"><p className="empty-row">{filtered ? 'No events match these filters.' : 'No audit events yet.'}</p></div>
-      ) : (
-        <div className={`page ${loading ? 'is-loading' : ''}`}>
-          {groups.map((g) => (
-            <section className="grid-wrap" key={g.key} aria-label={g.label}>
-              <div className="grid-caption">
-                <h3>{g.label}</h3>
-                <span className="count">{g.items.length} {g.items.length === 1 ? 'event' : 'events'}</span>
-              </div>
-              <table className="grid">
-                <thead>
-                  <tr><th>Time</th><th>Actor</th><th>Action</th><th>Application</th><th>Env</th><th>Details</th></tr>
-                </thead>
-                <tbody>
-                  {g.items.map((e) => (
-                    <tr key={e.id}>
-                      <td className="time">{new Date(e.timestamp).toLocaleTimeString()}</td>
-                      <td><span className={`tag ${e.actorType === 'ADMIN' ? 'admin' : 'client'}`}>{e.actorType.toLowerCase()}</span> {e.actor}</td>
-                      <td><code className={`action ${actionTone(e.action)}`}>{e.action}</code></td>
-                      <td>{e.application || <span className="faint">—</span>}</td>
-                      <td>{e.environment ? <span className={`tag env-${e.environment}`}>{e.environment}</span> : <span className="faint">—</span>}</td>
-                      <td className="wrap details">{e.details}</td>
-                    </tr>
-                  ))}
-                </tbody>
-              </table>
-            </section>
-          ))}
-        </div>
-      )}
+      {error && <Alert severity="error">{error}</Alert>}
 
-      {data && data.totalItems > 0 && (
-        <Pager page={page} size={size} total={data.totalItems} totalPages={data.totalPages}
-          onPage={(p) => update({ page: p })} onSize={(s) => update({ size: s })} />
-      )}
-    </div>
+      <DataGrid
+        rows={data?.items ?? []} columns={columns} loading={loading} autoHeight disableRowSelectionOnClick
+        disableColumnFilter getRowHeight={() => 'auto'}
+        paginationMode="server" rowCount={data?.totalItems ?? 0} pageSizeOptions={PAGE_SIZES}
+        paginationModel={{ page: page - 1, pageSize: size }}
+        onPaginationModelChange={(m) => (m.pageSize !== size ? update({ size: m.pageSize }) : update({ page: m.page + 1 }))}
+        sortingMode="server" sortingOrder={['desc', 'asc']} sortModel={[{ field: 'timestamp', sort: order }]}
+        onSortModelChange={(m) => update({ order: m[0]?.sort === 'asc' ? 'asc' : 'desc' })}
+        localeText={{ noRowsLabel: filtered ? 'No events match these filters' : 'No audit events yet' }}
+        aria-label="Audit events"
+        sx={{ borderRadius: '16px', bgcolor: 'background.paper', '& .MuiDataGrid-cell': { py: 1, display: 'flex', alignItems: 'center' } }} />
+    </Stack>
   )
-}
-
-function Segmented({ label, value, options, onChange }) {
-  return (
-    <div className="seg-toggle" role="group" aria-label={label}>
-      {options.map(([v, text]) => (
-        <button key={v} type="button" className={v === value ? 'on' : ''} aria-pressed={v === value}
-          onClick={() => onChange(v)}>{text}</button>
-      ))}
-    </div>
-  )
-}
-
-function Pager({ page, size, total, totalPages, onPage, onSize }) {
-  const from = (page - 1) * size + 1
-  const to = Math.min(page * size, total)
-  return (
-    <nav className="pager" aria-label="Audit log pages">
-      <span className="muted">Showing <b>{from}–{to}</b> of <b>{total}</b></span>
-      <div className="pages">
-        <button disabled={page <= 1} onClick={() => onPage(page - 1)} aria-label="Previous page">←</button>
-        {pageList(page, totalPages).map((p, i) =>
-          p === '…' ? <span key={`gap${i}`} className="gap">…</span> : (
-            <button key={p} className={p === page ? 'current' : ''} aria-current={p === page ? 'page' : undefined}
-              onClick={() => onPage(p)}>{p}</button>
-          ))}
-        <button disabled={page >= totalPages} onClick={() => onPage(page + 1)} aria-label="Next page">→</button>
-      </div>
-      <label className="page-size">Rows
-        <select value={size} onChange={(e) => onSize(Number(e.target.value))}>
-          {PAGE_SIZES.map((s) => <option key={s} value={s}>{s}</option>)}
-        </select>
-      </label>
-    </nav>
-  )
-}
-
-/** 1 … 4 5 [6] 7 8 … 20 */
-function pageList(current, total) {
-  if (total <= 7) return Array.from({ length: total }, (_, i) => i + 1)
-  const pages = new Set([1, total, current - 1, current, current + 1])
-  if (current <= 3) [2, 3, 4].forEach((p) => pages.add(p))
-  if (current >= total - 2) [total - 3, total - 2, total - 1].forEach((p) => pages.add(p))
-  const sorted = [...pages].filter((p) => p >= 1 && p <= total).sort((a, b) => a - b)
-  return sorted.flatMap((p, i) => (i > 0 && p - sorted[i - 1] > 1 ? ['…', p] : [p]))
-}
-
-function groupByDay(items) {
-  const today = new Date()
-  const yesterday = new Date(today); yesterday.setDate(today.getDate() - 1)
-  const groups = []
-  for (const e of items) {
-    const d = new Date(e.timestamp)
-    const key = d.toDateString()
-    let g = groups[groups.length - 1]
-    if (!g || g.key !== key) {
-      const date = d.toLocaleDateString(undefined, { weekday: 'long', day: 'numeric', month: 'long', year: 'numeric' })
-      const prefix = key === today.toDateString() ? 'Today · ' : key === yesterday.toDateString() ? 'Yesterday · ' : ''
-      g = { key, label: prefix + date, items: [] }
-      groups.push(g)
-    }
-    g.items.push(e)
-  }
-  return groups
-}
-
-function actionTone(action) {
-  if (/FAILED|DENIED|REJECT/.test(action)) return 'bad'
-  if (/DELETE|REVOKE|DISABLE/.test(action)) return 'warn'
-  return ''
 }

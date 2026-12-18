@@ -1,39 +1,37 @@
-import { createContext, useCallback, useContext, useEffect, useState } from 'react'
-import Modal from './Modal'
+import { createContext, useCallback, useContext, useState } from 'react'
+import Alert from '@mui/material/Alert'
+import Button from '@mui/material/Button'
+import Dialog from '@mui/material/Dialog'
+import DialogActions from '@mui/material/DialogActions'
+import DialogContent from '@mui/material/DialogContent'
+import DialogTitle from '@mui/material/DialogTitle'
+import Snackbar from '@mui/material/Snackbar'
+import Stack from '@mui/material/Stack'
+import TextField from '@mui/material/TextField'
+import Typography from '@mui/material/Typography'
 
 /*
- * Feedback, as in Red Skull: a toast for what happened (fades after 5 s), and a Confirm dialog before anything that
- * cannot be undone. No browser pop-ups (confirm/prompt).
+ * Feedback: a snackbar for what happened (5 s), and a Confirm dialog before anything that cannot be undone.
+ * No browser pop-ups (confirm/prompt).
  */
 
 const ToastContext = createContext(() => {})
 
-/** toast(message, tone = 'ok' | 'bad') from any page under the provider. */
+/** toast(message, tone = 'success' | 'error') from any page under the provider. */
 export const useToast = () => useContext(ToastContext)
 
 export function ToastProvider({ children }) {
   const [toast, setToast] = useState(null)
-  const show = useCallback((message, tone = 'ok') => setToast({ message, tone, at: Date.now() }), [])
-  const close = useCallback(() => setToast(null), [])
+  const show = useCallback((message, tone = 'success') => setToast({ message, tone: tone === 'bad' ? 'error' : tone === 'ok' ? 'success' : tone, key: Date.now() }), [])
+  const close = (_, reason) => { if (reason !== 'clickaway') setToast(null) }
   return (
     <ToastContext.Provider value={show}>
       {children}
-      {toast && <Toast key={toast.at} message={toast.message} tone={toast.tone} onClose={close} />}
+      <Snackbar key={toast?.key} open={Boolean(toast)} autoHideDuration={5000} onClose={close}
+        anchorOrigin={{ vertical: 'bottom', horizontal: 'center' }}>
+        {toast ? <Alert onClose={close} severity={toast.tone} variant="filled" sx={{ alignItems: 'center' }}>{toast.message}</Alert> : undefined}
+      </Snackbar>
     </ToastContext.Provider>
-  )
-}
-
-function Toast({ message, tone, onClose }) {
-  useEffect(() => {
-    const id = setTimeout(onClose, 5000)
-    return () => clearTimeout(id)
-  }, [onClose])
-  return (
-    <div className={`toast ${tone}`} role={tone === 'bad' ? 'alert' : 'status'}>
-      <span className={`dot ${tone}`} />
-      <span>{message}</span>
-      <button className="icon-btn" onClick={onClose} aria-label="Dismiss">✕</button>
-    </div>
   )
 }
 
@@ -58,25 +56,27 @@ export function Confirm({ title, children, confirmLabel, requireText, onConfirm,
     }
   }
   return (
-    <Modal title={title} onClose={busy ? () => {} : onClose}>
-      <form className="form" onSubmit={go}>
-        <div className="confirm-body">{children}</div>
-        {requireText && (
-          <label className="field">
-            <span>Type <code>{requireText}</code> to confirm</span>
-            <input value={typed} onChange={(e) => setTyped(e.target.value)} autoFocus spellCheck={false} autoComplete="off" />
-          </label>
-        )}
-        {error && <div className="banner bad">{error}</div>}
-        <div className="form-actions">
-          <button type="button" className="ghost" onClick={onClose} disabled={busy}>Cancel</button>
-          <button type="submit" className="danger solid" autoFocus={!requireText}
-            disabled={busy || (requireText !== undefined && typed !== requireText)}>
-            {busy ? 'Working…' : confirmLabel}
-          </button>
-        </div>
-        <p className="faint small">Recorded in the audit log with your user name.</p>
-      </form>
-    </Modal>
+    <Dialog open onClose={busy ? undefined : onClose} maxWidth="xs" fullWidth
+      slotProps={{ paper: { component: 'form', onSubmit: go } }}>
+      <DialogTitle>{title}</DialogTitle>
+      <DialogContent>
+        <Stack spacing={2}>
+          <Typography component="div" variant="body2" color="text.secondary">{children}</Typography>
+          {requireText && (
+            <TextField label={`Type ${requireText} to confirm`} value={typed} onChange={(e) => setTyped(e.target.value)}
+              autoFocus fullWidth autoComplete="off" slotProps={{ htmlInput: { spellCheck: false } }} />
+          )}
+          {error && <Alert severity="error">{error}</Alert>}
+          <Typography variant="caption" color="text.secondary">Recorded in the audit log with your user name.</Typography>
+        </Stack>
+      </DialogContent>
+      <DialogActions sx={{ px: 3, pb: 2.5 }}>
+        <Button onClick={onClose} disabled={busy}>Cancel</Button>
+        <Button type="submit" variant="contained" color="error" autoFocus={!requireText}
+          disabled={busy || (requireText !== undefined && typed !== requireText)}>
+          {busy ? 'Working…' : confirmLabel}
+        </Button>
+      </DialogActions>
+    </Dialog>
   )
 }

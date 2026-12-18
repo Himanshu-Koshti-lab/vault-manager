@@ -149,7 +149,9 @@ public class AdminController {
                                @RequestParam(required = false) String q,
                                @RequestParam(required = false) String actorType,
                                @RequestParam(required = false) String env,
-                               @RequestParam(required = false) String action) {
-        return audit.page(page, size, q, actorType, env == null || env.isBlank() ? null : Environment.from(env), action);
+                               @RequestParam(required = false) String action,
+                               @RequestParam(defaultValue = "desc") String order) {
+        return audit.page(page, size, q, actorType, env == null || env.isBlank() ? null : Environment.from(env), action,
+                "asc".equalsIgnoreCase(order));
     }
 }

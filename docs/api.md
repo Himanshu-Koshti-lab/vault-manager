@@ -35,7 +35,7 @@ Send `Authorization: Bearer <token>`. `{env}` is `dev`, `qa` or `prod`.
 | PATCH | `/api/admin/applications/{id}/credentials/{clientId}` | `{"enabled":false}` | `204` |
 | DELETE | `/api/admin/applications/{id}/credentials/{clientId}` | | `204` (revoke) |
 | GET | `/api/admin/audit?limit=100` | | The latest audit events (at most 500) |
-| GET | `/api/admin/audit/page?page=0&size=25&q=&actorType=&env=&action=` | | One page, newest first: `{"items","page","size","totalItems","totalPages","actions"}` |
+| GET | `/api/admin/audit/page?page=0&size=25&q=&actorType=&env=&action=&order=desc` | | One page, newest first (`order=asc`: oldest first): `{"items","page","size","totalItems","totalPages","actions"}` |
 
 **Audit page parameters:**
 - `page` starts at 0. `size` is at most 100.
@@ -44,6 +44,7 @@ Send `Authorization: Bearer <token>`. `{env}` is `dev`, `qa` or `prod`.
   - `actorType` is `admin` or `client`.
   - `env` is `dev`, `qa` or `prod`.
   - `action` is an exact action name.
+- `order` is `desc` (newest first, the default) or `asc` (oldest first).
 
 ## Consumer
 

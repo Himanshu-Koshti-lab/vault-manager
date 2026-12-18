@@ -10,6 +10,8 @@ const https = process.env.VITE_DEV_HTTPS === 'true'
   : undefined
 
 export default defineConfig({
+  // MUI and its data grid are large; the grid is split into its own chunk (pages that use it are lazy-loaded).
+  build: { chunkSizeWarningLimit: 700 },
   plugins: [react()],
   server: {
     port: 5173,
