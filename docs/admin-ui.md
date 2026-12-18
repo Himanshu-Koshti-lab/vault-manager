@@ -45,15 +45,22 @@ The credential in the screenshot was revoked straight after it was taken.
 ## Look and feel
 
 The UI uses the same console design as Red Skull and PGaas, with its own accent:
-- A sidebar with Overview, Audit log, and every application with its secret count per environment. `«` or
+- A sidebar in PGaas's order: the applications with their secret count per environment (`+` creates one), then
+  Admin (Audit log), then the signed-in admin. The brand and the Applications header go back to the overview. `«` or
   <kbd>Ctrl</kbd>+<kbd>B</kbd> folds it into a narrow rail of icons; the choice is remembered in the browser.
-- A top bar with where you are (`← Applications / payment-service`), and a status bar at the bottom.
-- Charcoal surfaces and one accent, vault gold (`--accent` in `frontend/src/styles.css`). Status colours (green,
-  orange, rose) stay apart from it.
+- A top bar with where you are (`← Applications / payment-service`). The status bar shows the backend's health
+  (`/actuator/health`, every 30 s) and the minutes left in your session, in amber from 5 minutes.
+- An application page has the environment switch in its header and three tabs: **Secrets**, **Credentials** and
+  **Connect** (what a service needs, and a `curl` example). Deleting the application is in the danger zone at the
+  bottom.
+- Destructive actions (delete secret, revoke credential, delete application) ask in a dialog first; deleting an
+  application asks you to type its name. What happened shows in a toast for 5 seconds.
+- Charcoal surfaces and one accent, lime (`--accent` in `frontend/src/styles.css`), a hue no other console uses.
+  The status colours are the shared ones: green ok, amber warning, rose error.
 - Dark and light themes: the switch is in the sidebar and on the sign-in page. The first visit follows the system
   setting.
 
-Environments are colour-coded: dev sky, qa violet, prod orange. The font (JetBrains Mono) is bundled, so the UI loads
+Environments are colour-coded: dev sky, qa violet, prod rose. The font (JetBrains Mono) is bundled, so the UI loads
 nothing from third-party servers.
 
 *See also:* [onboarding.md](onboarding.md) · [api.md](api.md#admin)

@@ -11,6 +11,10 @@ All screenshots from the `screenshots/` folder, in file order.
 - [Account](#account)
 - [Applications light](#applications-light)
 - [Secrets prod light collapsed](#secrets-prod-light-collapsed)
+- [Empty overview](#empty-overview)
+- [Confirm revoke](#confirm-revoke)
+- [Connect](#connect)
+- [Confirm delete app](#confirm-delete-app)
 
 ## Login
 
@@ -47,3 +51,19 @@ All screenshots from the `screenshots/` folder, in file order.
 ## Secrets prod light collapsed
 
 ![Secrets prod light collapsed](screenshots/09-secrets-prod-light-collapsed.png)
+
+## Empty overview
+
+![Empty overview](screenshots/10-empty-overview.png)
+
+## Confirm revoke
+
+![Confirm revoke](screenshots/11-confirm-revoke.png)
+
+## Connect
+
+![Connect](screenshots/12-connect.png)
+
+## Confirm delete app
+
+![Confirm delete app](screenshots/13-confirm-delete-app.png)

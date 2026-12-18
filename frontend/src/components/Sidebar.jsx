@@ -1,5 +1,5 @@
 import { useEffect, useState } from 'react'
-import { NavLink, useMatch } from 'react-router-dom'
+import { Link, NavLink, useMatch, useNavigate } from 'react-router-dom'
 import { ENVS } from '../envs'
 import { ThemeSwitch } from '../theme'
 
@@ -26,21 +26,24 @@ function useCollapsed() {
 const total = (a) => ENVS.reduce((n, e) => n + (a.secretCounts?.[e] ?? 0), 0)
 
 /**
- * Left rail: brand, the applications, the screens and the signed-in admin. Collapses to a narrow rail of icons
- * (names in tooltips) with the « button or Ctrl+B.
+ * Left rail, in PGaas's order: brand (back to the overview), the applications (+ creates one), the Admin screens and
+ * the signed-in admin. Collapses to a narrow rail of icons (names in tooltips) with the « button or Ctrl+B.
  */
 export default function Sidebar({ user, apps, onSignOut }) {
   const [collapsed, toggle] = useCollapsed()
   const openApp = useMatch('/apps/:appId')?.params.appId
   const onAccount = useMatch('/account') !== null
+  const navigate = useNavigate()
+  const create = () => navigate('/?new=1')
 
   if (collapsed) {
     return (
       <aside className="sidebar collapsed" aria-label="Sidebar (collapsed)">
-        <div className="sb-brand">
-          <img src="/favicon.svg" alt="Vault Manager" width={28} height={28} title="Vault Manager" />
-        </div>
+        <Link to="/" className="sb-brand" title="Vault Manager: all applications">
+          <img src="/favicon.svg" alt="Vault Manager" width={28} height={28} />
+        </Link>
         <button className="icon-btn sb-toggle" onClick={toggle} title="Expand sidebar (Ctrl+B)" aria-label="Expand sidebar" aria-expanded={false}>»</button>
+        <button className="icon-btn" onClick={create} title="New application" aria-label="New application">+</button>
         <nav className="sb-nav" aria-label="Applications">
           {apps?.map((a) => (
             <NavLink key={a.id} to={`/apps/${a.id}`} className={`rail-item${String(a.id) === openApp ? ' active' : ''}`}
@@ -49,8 +52,7 @@ export default function Sidebar({ user, apps, onSignOut }) {
             </NavLink>
           ))}
         </nav>
-        <nav className="sb-links" aria-label="Screens">
-          <RailLink to="/" end glyph="▦" label="Overview" />
+        <nav className="sb-links" aria-label="Admin">
           <RailLink to="/audit" glyph="≡" label="Audit log" />
         </nav>
         <div className="sb-session">
@@ -67,22 +69,21 @@ export default function Sidebar({ user, apps, onSignOut }) {
   return (
     <aside className="sidebar">
       <div className="sb-brand">
-        <img src="/favicon.svg" alt="" width={28} height={28} />
-        <div>
-          <div className="sb-title">Vault Manager</div>
-          <div className="sb-sub">Secrets per app & env</div>
-        </div>
+        <Link to="/" className="sb-home" title="All applications">
+          <img src="/favicon.svg" alt="" width={28} height={28} />
+          <div>
+            <div className="sb-title">Vault Manager</div>
+            <div className="sb-sub">Secrets per app & env</div>
+          </div>
+        </Link>
         <button className="icon-btn sb-toggle" onClick={toggle} title="Collapse sidebar (Ctrl+B)" aria-label="Collapse sidebar" aria-expanded>«</button>
       </div>
 
-      <nav className="sb-links" aria-label="Screens">
-        <NavItem to="/" end glyph="▦" label="Overview" />
-        <NavItem to="/audit" glyph="≡" label="Audit log" />
-      </nav>
-
       <div className="sb-section">
-        <span>Applications</span>
-        <span className="sb-count">{apps ? apps.length : '…'}</span>
+        <NavLink to="/" end className={({ isActive }) => `sb-section-link${isActive ? ' active' : ''}`} title="All applications">
+          Applications <span className="sb-count">{apps ? apps.length : '…'}</span>
+        </NavLink>
+        <button className="icon-btn sb-add" onClick={create} title="New application" aria-label="New application">+</button>
       </div>
       <nav className="sb-nav" aria-label="Applications">
         {!apps && <div className="sb-empty">loading<span className="cursor" /></div>}
@@ -102,12 +103,17 @@ export default function Sidebar({ user, apps, onSignOut }) {
         ))}
       </nav>
 
+      <div className="sb-section"><span>Admin</span></div>
+      <nav className="sb-links" aria-label="Admin">
+        <NavItem to="/audit" glyph="≡" label="Audit log" />
+      </nav>
+
       <div className="sb-session">
         <div className="sb-user">
           <span className="avatar">{user?.[0]?.toUpperCase()}</span>
           <div className="sb-user-main">
             <div className="sb-user-name">{user}<span className="tag admin">admin</span></div>
-            <div className="sb-user-cap">Secrets, credentials & audit</div>
+            <div className="sb-user-cap">Full access</div>
           </div>
         </div>
         <ThemeSwitch />

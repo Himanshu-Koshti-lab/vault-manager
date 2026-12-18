@@ -1,6 +1,7 @@
-import { useState } from 'react'
-import { useNavigate, useOutletContext } from 'react-router-dom'
+import { useEffect, useState } from 'react'
+import { Link, useNavigate, useOutletContext, useSearchParams } from 'react-router-dom'
 import { api, fmt } from '../api'
+import { useToast } from '../components/Feedback'
 import Modal from '../components/Modal'
 import { ENVS, totalSecrets } from '../envs'
 
@@ -8,8 +9,15 @@ import { ENVS, totalSecrets } from '../envs'
 export default function Applications() {
   const { apps, appsError, reloadApps } = useOutletContext()
   const navigate = useNavigate()
+  const toast = useToast()
+  const [params, setParams] = useSearchParams()
   const [showCreate, setShowCreate] = useState(false)
   const [filter, setFilter] = useState('')
+
+  // The sidebar's + links here with ?new=1.
+  useEffect(() => {
+    if (params.get('new') === '1') { setShowCreate(true); setParams({}, { replace: true }) }
+  }, [params, setParams])
 
   const list = apps ?? []
   const perEnv = Object.fromEntries(ENVS.map((e) => [e, list.reduce((n, a) => n + (a.secretCounts?.[e] ?? 0), 0)]))
@@ -17,6 +25,28 @@ export default function Applications() {
   const maxCount = Math.max(1, ...list.flatMap((a) => ENVS.map((e) => a.secretCounts?.[e] ?? 0)))
   const f = filter.trim().toLowerCase()
   const shown = list.filter((a) => !f || a.name.includes(f) || (a.description ?? '').toLowerCase().includes(f))
+  const create = (
+    showCreate && (
+      <CreateApp onClose={() => setShowCreate(false)}
+        onCreated={(app) => { setShowCreate(false); reloadApps(); toast(`Created ${app.name}`); if (app?.id) navigate(`/apps/${app.id}`) }} />
+    )
+  )
+
+  // No applications at all: one card that says what to do, not a table of zeros.
+  if (apps && list.length === 0) {
+    return (
+      <div className="page">
+        {appsError && <div className="banner bad">{appsError}</div>}
+        <div className="card empty-state">
+          <img src="/favicon.svg" alt="" width={44} height={44} />
+          <h2>No applications yet</h2>
+          <p>An application holds the secrets of one service, for dev, qa and prod, and the client credentials the service reads them with.</p>
+          <button className="primary" onClick={() => setShowCreate(true)}>Create your first application</button>
+        </div>
+        {create}
+      </div>
+    )
+  }
 
   return (
     <div className="page">
@@ -25,7 +55,7 @@ export default function Applications() {
         <Kpi label="Secrets" value={apps ? all : '…'} sub="across all environments" />
         {ENVS.map((e) => (
           <Kpi key={e} label={`In ${e}`} value={apps ? perEnv[e] : '…'}
-            sub={<><span className={`meter env-${e}`}><i style={{ width: `${all ? (perEnv[e] / all) * 100 : 0}%` }} /></span>{all ? Math.round((perEnv[e] / all) * 100) : 0}% of secrets</>} />
+            sub={all ? <><span className={`meter env-${e}`}><i style={{ width: `${(perEnv[e] / all) * 100}%` }} /></span>{Math.round((perEnv[e] / all) * 100)}% of secrets</> : 'none yet'} />
         ))}
       </div>
 
@@ -57,10 +87,11 @@ export default function Applications() {
             {shown.map((a) => (
               <tr key={a.id} className="clickable" onClick={() => navigate(`/apps/${a.id}`)}>
                 <td>
-                  <span className="name-cell">
+                  {/* A real link: Tab and Enter open it; the row click stays for the mouse. */}
+                  <Link className="name-cell" to={`/apps/${a.id}`} onClick={(e) => e.stopPropagation()}>
                     <span className="app-glyph" aria-hidden="true">{a.name[0].toUpperCase()}</span>
                     <b>{a.name}</b>
-                  </span>
+                  </Link>
                 </td>
                 <td className="muted">{a.description || '—'}</td>
                 {ENVS.map((e) => {
@@ -80,10 +111,7 @@ export default function Applications() {
         </table>
       </div>
 
-      {showCreate && (
-        <CreateApp onClose={() => setShowCreate(false)}
-          onCreated={(app) => { setShowCreate(false); reloadApps(); if (app?.id) navigate(`/apps/${app.id}`) }} />
-      )}
+      {create}
     </div>
   )
 }

@@ -1,6 +1,7 @@
 import { useState } from 'react'
 import { api } from '../api'
 import { useAuth } from '../auth'
+import { useToast } from '../components/Feedback'
 
 export default function Account() {
   const { user } = useAuth()
@@ -8,6 +9,7 @@ export default function Account() {
   const [next, setNext] = useState('')
   const [confirmNext, setConfirmNext] = useState('')
   const [msg, setMsg] = useState(null)
+  const toast = useToast()
 
   const submit = async (e) => {
     e.preventDefault()
@@ -15,7 +17,8 @@ export default function Account() {
     try {
       await api.changePassword(user, current, next)
       setCurrent(''); setNext(''); setConfirmNext('')
-      setMsg({ type: 'ok', text: 'Password changed' })
+      setMsg(null)
+      toast('Password changed')
     } catch (err) {
       setMsg({ type: 'bad', text: err.message })
     }

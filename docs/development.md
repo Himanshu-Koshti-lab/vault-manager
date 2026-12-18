@@ -33,7 +33,7 @@ vault-manager/
 │   ├── api.js, auth.jsx, App.jsx, envs.js
 │   ├── styles.css, theme.jsx   design tokens (dark + light), the theme switch
 │   ├── transportCrypto.js      encrypts passwords and values in the browser (Web Crypto)
-│   ├── components/             Layout (top bar, status bar), Sidebar, Modal, SecretInput (write-only input)
+│   ├── components/             Layout (top bar, status bar), Sidebar, Modal, Feedback (toast, Confirm), SecretInput
 │   └── pages/                  Login, Applications, ApplicationDetail, AuditLog, Account
 └── docs/                        these pages and their screenshots
 ```
