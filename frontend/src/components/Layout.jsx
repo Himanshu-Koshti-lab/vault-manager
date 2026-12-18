@@ -1,9 +1,42 @@
 import { useCallback, useEffect, useState } from 'react'
 import { Link, Outlet, useMatch } from 'react-router-dom'
-import { api } from '../api'
+import { api, tokenStore } from '../api'
 import { useAuth } from '../auth'
 import { totalSecrets } from '../envs'
+import { ToastProvider } from './Feedback'
 import Sidebar from './Sidebar'
+
+const HEALTH_POLL_MS = 30_000
+const SESSION_WARN_MIN = 5
+
+/** Expiry of the admin session: the `exp` claim of the JWT, as a Date (null when unreadable). */
+function sessionExpiry() {
+  try {
+    const payload = tokenStore.get().split('.')[1].replace(/-/g, '+').replace(/_/g, '/')
+    return new Date(JSON.parse(atob(payload)).exp * 1000)
+  } catch {
+    return null
+  }
+}
+
+/** Backend health (/actuator/health) and the minutes left in this session, both refreshed in the background. */
+function useStatus() {
+  const [health, setHealth] = useState(null) // 'UP', another status, or 'unreachable'
+  const [minutesLeft, setMinutesLeft] = useState(null)
+  useEffect(() => {
+    const check = () => fetch('/actuator/health', { cache: 'no-store' })
+      .then((r) => r.json()).then((b) => setHealth(b.status ?? 'unknown')).catch(() => setHealth('unreachable'))
+    const tick = () => {
+      const exp = sessionExpiry()
+      setMinutesLeft(exp ? Math.max(0, Math.ceil((exp - Date.now()) / 60_000)) : null)
+    }
+    check(); tick()
+    const h = setInterval(check, HEALTH_POLL_MS)
+    const t = setInterval(tick, 15_000)
+    return () => { clearInterval(h); clearInterval(t) }
+  }, [])
+  return { health, minutesLeft }
+}
 
 /**
  * Shell: sidebar, a top bar with where you are, the page, and a status bar. The applications are loaded here, so the
@@ -20,7 +53,10 @@ export default function Layout() {
   useEffect(() => { reloadApps() }, [reloadApps])
 
   const secrets = apps?.reduce((n, a) => n + totalSecrets(a), 0)
+  const { health, minutesLeft } = useStatus()
+  const up = health === 'UP'
   return (
+    <ToastProvider>
     <div className="shell">
       <Sidebar user={user} apps={apps} onSignOut={logout} />
       <main className="workspace">
@@ -31,19 +67,22 @@ export default function Layout() {
         <footer className="statusbar">
           {appsError ? (
             <span className="seg bad-text"><span className="dot bad" /> vault unreachable: {appsError}</span>
-          ) : apps ? (
-            <>
-              <span className="seg"><span className="live-dot" /> connected to <b>{window.location.host}</b></span>
-              <span className="seg"><b>{apps.length}</b> applications</span>
-              <span className="seg"><b>{secrets}</b> secrets, AES-256-GCM at rest</span>
-              <span className="seg">values write-only</span>
-            </>
           ) : (
-            <span className="seg muted">connecting…</span>
+            <span className={`seg${health && !up ? ' bad-text' : ''}`} title="GET /actuator/health, every 30 s">
+              {health === null ? 'checking…' : up ? <><span className="live-dot" /> vault <b>healthy</b></> : <><span className="dot bad" /> vault {health.toLowerCase()}</>}
+            </span>
           )}
+          {minutesLeft !== null && (
+            <span className={`seg${minutesLeft <= SESSION_WARN_MIN ? ' warn-text' : ''}`} title="Sign in again when it runs out">
+              session <b>{minutesLeft} min</b> left
+            </span>
+          )}
+          {apps && <span className="seg"><b>{apps.length}</b> applications · <b>{secrets}</b> secrets</span>}
+          <span className="seg">AES-256-GCM at rest · values write-only</span>
         </footer>
       </main>
     </div>
+    </ToastProvider>
   )
 }
 

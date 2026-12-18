@@ -15,6 +15,11 @@ export default defineConfig({
     port: 5173,
     https,
     proxy: {
+      // the status bar reads /actuator/health
+      '/actuator/health': {
+        target: process.env.VAULT_API_TARGET || 'http://localhost:8080',
+        secure: false,
+      },
       '/api': {
         // e.g. https://localhost:8443 when the backend runs with the tls profile
         target: process.env.VAULT_API_TARGET || 'http://localhost:8080',

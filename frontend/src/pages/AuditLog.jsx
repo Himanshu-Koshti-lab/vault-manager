@@ -76,11 +76,11 @@ export default function AuditLog() {
 
   return (
     <div className="page">
-      <div className="card kpis four">
+      <div className={`card kpis ${filtered ? 'four' : 'three'}`}>
         <Kpi label="Events" value={stats?.all ?? '—'} sub="recorded in total" />
         <Kpi label="Admin" value={stats?.admin ?? '—'} sub="changes and sign-ins" />
         <Kpi label="Client" value={stats?.client ?? '—'} sub="secret reads" />
-        <Kpi label="Matching" value={data?.totalItems ?? '—'} sub={filtered ? 'with these filters' : 'no filter'} />
+        {filtered && <Kpi label="Matching" value={data?.totalItems ?? '—'} sub="with these filters" />}
       </div>
 
       <div className="section-head">
