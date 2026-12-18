@@ -64,8 +64,9 @@ application and one environment. Deploy the same build with the `…-dev` creden
 
 1. Log in to the admin UI (`http://localhost:5173`).
 2. Create the application, for example `payment-service`, or open an existing one.
-3. Choose the environment tab (**DEV**, **QA** or **PROD**) and add the secrets your service needs.
-4. Under **Client credentials**, click **Generate credential**.
+3. Pick the environment in the header (**dev**, **qa** or **prod**) and add the secrets your service needs on the
+   **Secrets** tab.
+4. On the **Credentials** tab, click **Generate credential**.
 5. Copy the **Client ID** and **Client secret** now. The secret is stored as a BCrypt hash and
    **can't be shown again**.
 6. Store them in your deployment platform's secret store (Kubernetes Secret, CI/CD variables, systemd
@@ -532,7 +533,7 @@ keep the secrets they already loaded.
 | Symptom | Likely cause | Fix |
 |---|---|---|
 | `401 Valid client credentials required` | Wrong id or secret, credential disabled or revoked, or a header name typo | Check the values and the credential status in the UI. Generate a new credential if the secret is lost |
-| `missing: ["X"]` | Key not created in this environment, or different capitalisation (keys are case-sensitive) | Add the key in the correct environment tab |
+| `missing: ["X"]` | Key not created in this environment, or different capitalisation (keys are case-sensitive) | Add the key in the correct environment (the switch in the application's header) |
 | Values from the wrong environment | Wrong credential deployed | Check `environment` in the response. It comes from the credential |
 | Startup is slow (~0.2 s per call) | BCrypt check of the client secret, which is slow on purpose | Fetch everything in **one** call at startup and keep it in memory |
 | `403 HTTPS_REQUIRED` | `VAULT_URL` uses `http://` | Switch to `https://` |
