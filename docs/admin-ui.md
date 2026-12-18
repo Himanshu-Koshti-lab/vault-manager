@@ -11,8 +11,8 @@ What each screen of the admin UI does, and how to create credentials for a new s
 | Screen | What you can do |
 |---|---|
 | **Login** | Sign in with username and password. The session (a JWT) lasts 60 minutes. With the Spring profile `dev`, a **Sign in as admin** button signs in without a password |
-| **Applications** | See the totals (applications, secrets, prod secrets) and each application's secret count per environment. Create applications |
-| **Application → DEV / QA / PROD** | **Secrets:** add, update with a new value (the version goes up), delete. Values always show as `••••••`. **Client credentials:** generate, disable or enable, revoke |
+| **Applications** | See the totals (applications, secrets, secrets per environment) and each application's secret count per environment. Create an application here or with **+** in the sidebar. With none yet, the page shows one card with **Create your first application** |
+| **Application** | Pick the environment (**dev**, **qa**, **prod**) in the header, then a tab. **Secrets:** add, update with a new value (the version goes up), delete. Values always show as `••••••`. **Credentials:** generate, disable or enable, revoke. **Connect:** what a service needs (vault URL, application, environment, credentials) and a `curl` example. **Danger zone** at the bottom: delete the application. The URL keeps the environment and tab (`?env=prod&tab=credentials`) |
 | **Audit log** | Every sign-in, change and client read, grouped by day. Search; filter by actor, environment and action; show 10, 25, 50 or 100 rows per page. The URL keeps the page and filters |
 | **Account** | Change the admin password |
 
@@ -28,11 +28,12 @@ value is never loaded. **Show typed** shows only what you are typing, so you can
 ## Credentials for a new service
 
 1. Create the application, for example `payment-service`.
-2. Open the environment tab, for example **PROD**, and add the secrets.
-3. Under **Client credentials**, click **Generate credential**.
+2. Pick the environment in the header, for example **prod**, and add the secrets on the **Secrets** tab.
+3. On the **Credentials** tab, click **Generate credential**.
 4. **Copy the client secret now.** It is stored as a BCrypt hash and can't be shown again. If you lose it, revoke
    the credential and generate a new one.
-5. Give the service three values: the **vault URL**, the **client ID** and the **client secret**.
+5. Give the service three values: the **vault URL**, the **client ID** and the **client secret**. The **Connect**
+   tab lists them, with a `curl` example to try.
 
 The whole handover process, from request to go-live, is in [onboarding.md](onboarding.md).
 
@@ -41,6 +42,20 @@ The whole handover process, from request to go-live, is in [onboarding.md](onboa
 | ![Credential created](screenshots/05-credential-created.png) | ![Audit log](screenshots/06-audit-log.png) |
 
 The credential in the screenshot was revoked straight after it was taken.
+
+| Connect tab | Empty vault |
+|---|---|
+| ![Connect tab](screenshots/12-connect.png) | ![Overview with no applications](screenshots/10-empty-overview.png) |
+
+## Before anything is deleted
+
+Deleting a secret, revoking a credential and deleting an application each open a dialog that says what will happen;
+the action runs only when you confirm. Deleting an application also asks you to type its name. The result shows in a
+toast at the bottom for 5 seconds. Every one of these is written to the audit log.
+
+| Revoke a credential | Delete an application |
+|---|---|
+| ![Revoke confirmation](screenshots/11-confirm-revoke.png) | ![Delete confirmation with the name typed](screenshots/13-confirm-delete-app.png) |
 
 ## Look and feel
 
@@ -62,5 +77,9 @@ The UI uses the same console design as Red Skull and PGaas, with its own accent:
 
 Environments are colour-coded: dev sky, qa violet, prod rose. The font (JetBrains Mono) is bundled, so the UI loads
 nothing from third-party servers.
+
+| Light theme | Sidebar folded (Ctrl+B) |
+|---|---|
+| ![Applications in the light theme](screenshots/08-applications-light.png) | ![Prod secrets, light theme, sidebar folded](screenshots/09-secrets-prod-light-collapsed.png) |
 
 *See also:* [onboarding.md](onboarding.md) · [api.md](api.md#admin)

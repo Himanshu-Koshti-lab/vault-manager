@@ -94,8 +94,8 @@ In the admin UI:
 
 For **each** environment the service runs in:
 
-1. Open the environment tab, then **Client credentials → Generate credential**. Add a label such as
-   `payments k8s`.
+1. Pick the environment in the application's header, open the **Credentials** tab and click **Generate
+   credential**. Add a label such as `payments k8s`.
 2. Copy the **client ID** (for example `payment-service-dev-3f9a1c2b`) and the **client secret**. The
    secret is shown **once only**: it is stored as a BCrypt hash.
 3. Hand both over **privately**: a password manager share, or put them straight into the team's secret

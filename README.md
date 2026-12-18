@@ -7,12 +7,17 @@ An admin writes the secrets in a web UI, and backend services read them at start
 - **Scoped credentials.** Each client credential reads only one application's secrets, in one environment.
 - **Encrypted everywhere.** HTTPS with HSTS. Passwords and values are encrypted in the browser before they're sent.
   Values are stored AES-256-GCM encrypted; passwords and client secrets as BCrypt hashes. Every change and read is audited.
+- **Admin console.** The same console design as the other platform apps (Red Skull, PGaas), in dark and light, with
+  a lime accent. Each application has an environment switch and three tabs: Secrets, Credentials and Connect.
+  Destructive actions ask first, and deleting an application asks you to type its name.
 
 ![Applications, with secret counts per environment](docs/screenshots/02-applications.png)
 
-| Secrets (values always masked) | Audit log |
+| Secrets (values always masked) | Connect a service |
 |---|---|
-| ![Secrets for one environment](docs/screenshots/03-secrets-dev.png) | ![Audit log](docs/screenshots/06-audit-log.png) |
+| ![Secrets for one environment](docs/screenshots/03-secrets-dev.png) | ![Connect tab: what a service needs, with a curl example](docs/screenshots/12-connect.png) |
+| **Delete application (type its name)** | **Light theme, collapsed sidebar** |
+| ![Delete dialog that asks for the application's name](docs/screenshots/13-confirm-delete-app.png) | ![Prod secrets in the light theme with the sidebar folded](docs/screenshots/09-secrets-prod-light-collapsed.png) |
 
 > ⚠️ Every password, key and credential in this repository is a **dummy value** for local development. Replace them
 > all before real use ([production checklist](docs/production.md)).
