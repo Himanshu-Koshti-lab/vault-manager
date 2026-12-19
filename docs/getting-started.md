@@ -38,7 +38,7 @@ cd frontend && npm install && npm run dev  # 3. admin UI on http://localhost:517
    `docker compose down -v` deletes it. To use another server, set the `VAULT_DB_*` settings
    ([configuration](configuration.md#database)).
 2. **The backend** runs Flyway to create or upgrade the schema. Check it with `curl http://localhost:8080/actuator/health`.
-   To build a jar instead, run `./mvnw package && java -jar target/vault-manager-2.3.0.jar`.
+   To build a jar instead, run `./mvnw package && java -jar target/vault-manager-2.4.0.jar`.
 3. **The admin UI:** open http://localhost:5173 and sign in. (`scripts/vault.sh` runs the profile `dev`: a
    **Sign in as admin** button and no demo data; see [configuration.md](configuration.md).)
 
