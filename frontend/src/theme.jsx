@@ -2,7 +2,7 @@ import { useState } from 'react'
 
 const KEY = 'vault-theme'
 
-/** The saved choice, else the system setting. index.html applies the same rule before the first paint. */
+/** The saved choice, else light. index.html applies the same rule before the first paint. */
 function current() {
   return document.documentElement.dataset.theme === 'light' ? 'light' : 'dark'
 }
