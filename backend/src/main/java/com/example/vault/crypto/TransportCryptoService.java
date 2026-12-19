@@ -4,8 +4,8 @@ import com.example.vault.config.VaultProperties;
 import com.example.vault.web.ApiException;
 import com.example.vault.web.dto.Dtos.EncryptedPayload;
 import com.example.vault.web.dto.Dtos.TransportKeyResponse;
-import com.fasterxml.jackson.databind.JsonNode;
-import com.fasterxml.jackson.databind.ObjectMapper;
+import tools.jackson.databind.JsonNode;
+import tools.jackson.databind.ObjectMapper;
 import org.slf4j.Logger;
 import org.slf4j.LoggerFactory;
 import org.springframework.dao.DuplicateKeyException;
@@ -117,7 +117,7 @@ public class TransportCryptoService {
             body = mapper.readTree(plain);
             Arrays.fill(plain, (byte) 0);
             Arrays.fill(aesKey, (byte) 0);
-        } catch (GeneralSecurityException | IllegalArgumentException | java.io.IOException e) {
+        } catch (GeneralSecurityException | IllegalArgumentException | tools.jackson.core.JacksonException e) {
             // Wrong key, tampered data, or a payload built for a different target (AAD mismatch).
             throw new ApiException(HttpStatus.BAD_REQUEST, CODE_DECRYPT_FAILED,
                     "Encrypted payload could not be decrypted (tampered, or made for a different target)");
@@ -126,13 +126,13 @@ public class TransportCryptoService {
         if (body == null || !body.isObject() || !body.path("nonce").isTextual()) {
             throw ApiException.badRequest("Encrypted payload has no nonce");
         }
-        redeemNonce(body.get("nonce").asText());
+        redeemNonce(body.get("nonce").asString());
 
         Map<String, String> out = new LinkedHashMap<>();
         for (String f : fields) {
             JsonNode v = body.get(f);
             if (v == null || !v.isTextual()) throw ApiException.badRequest("Encrypted payload is missing '" + f + "'");
-            out.put(f, v.asText());
+            out.put(f, v.asString());
         }
         return out;
     }

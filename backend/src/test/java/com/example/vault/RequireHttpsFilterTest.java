@@ -1,8 +1,7 @@
 package com.example.vault;
 
 import com.example.vault.security.RequireHttpsFilter;
-import com.fasterxml.jackson.databind.ObjectMapper;
-import com.fasterxml.jackson.datatype.jsr310.JavaTimeModule;
+import tools.jackson.databind.ObjectMapper;
 import org.junit.jupiter.api.Test;
 import org.springframework.mock.web.MockFilterChain;
 import org.springframework.mock.web.MockHttpServletRequest;
@@ -11,7 +10,7 @@ import org.springframework.mock.web.MockHttpServletResponse;
 import static org.assertj.core.api.Assertions.assertThat;
 
 class RequireHttpsFilterTest {
-    private final RequireHttpsFilter filter = new RequireHttpsFilter(new ObjectMapper().registerModule(new JavaTimeModule()));
+    private final RequireHttpsFilter filter = new RequireHttpsFilter(new ObjectMapper());
 
     private MockHttpServletResponse run(String uri, boolean secure) throws Exception {
         MockHttpServletRequest req = new MockHttpServletRequest("GET", uri);

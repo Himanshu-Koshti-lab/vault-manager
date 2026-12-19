@@ -3,11 +3,11 @@ package com.example.vault;
 import com.example.vault.crypto.TransportContext;
 import com.example.vault.domain.Environment;
 import com.example.vault.repository.SecretRepository;
-import com.fasterxml.jackson.databind.JsonNode;
-import com.fasterxml.jackson.databind.ObjectMapper;
+import tools.jackson.databind.JsonNode;
+import tools.jackson.databind.ObjectMapper;
 import org.junit.jupiter.api.Test;
 import org.springframework.beans.factory.annotation.Autowired;
-import org.springframework.boot.test.autoconfigure.web.servlet.AutoConfigureMockMvc;
+import org.springframework.boot.webmvc.test.autoconfigure.AutoConfigureMockMvc;
 import org.springframework.boot.test.context.SpringBootTest;
 import org.springframework.http.MediaType;
 import org.springframework.context.annotation.Import;
@@ -22,7 +22,7 @@ import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.
 @SpringBootTest
 @AutoConfigureMockMvc
 // Spring Boot turns metrics exporters off in tests; /actuator/prometheus is tested here.
-@org.springframework.boot.test.autoconfigure.actuate.observability.AutoConfigureObservability(tracing = false)
+@org.springframework.boot.micrometer.metrics.test.autoconfigure.AutoConfigureMetrics
 @Import(TestcontainersConfig.class)
 class VaultFlowTest {
     @Autowired MockMvc mvc;
@@ -33,7 +33,7 @@ class VaultFlowTest {
         String body = mvc.perform(post("/api/auth/login").contentType(MediaType.APPLICATION_JSON)
                         .content(loginBody("admin", "Admin@123")))
                 .andExpect(status().isOk()).andReturn().getResponse().getContentAsString();
-        return "Bearer " + mapper.readTree(body).get("token").asText();
+        return "Bearer " + mapper.readTree(body).get("token").asString();
     }
 
     private String loginBody(String username, String password) throws Exception {
@@ -130,9 +130,9 @@ class VaultFlowTest {
                                 .encodeToString("order-service-qa:dummy-qa-client-secret".getBytes())); return r; }))
                 .andExpect(status().isOk()).andReturn().getResponse().getContentAsString();
         JsonNode json = mapper.readTree(body);
-        assertThat(json.get("environment").asText()).isEqualTo("qa");
-        assertThat(json.get("secrets").get("DB_URL").asText()).contains("qa-db");
-        assertThat(json.get("missing").get(0).asText()).isEqualTo("NOT_THERE");
+        assertThat(json.get("environment").asString()).isEqualTo("qa");
+        assertThat(json.get("secrets").get("DB_URL").asString()).contains("qa-db");
+        assertThat(json.get("missing").get(0).asString()).isEqualTo("NOT_THERE");
 
         mvc.perform(get("/api/v1/secrets")
                         .header("X-Vault-Client-Id", "order-service-qa")
@@ -152,8 +152,8 @@ class VaultFlowTest {
         JsonNode cred = mapper.readTree(created);
 
         mvc.perform(get("/api/v1/secrets")
-                        .header("X-Vault-Client-Id", cred.get("clientId").asText())
-                        .header("X-Vault-Client-Secret", cred.get("clientSecret").asText()))
+                        .header("X-Vault-Client-Id", cred.get("clientId").asString())
+                        .header("X-Vault-Client-Secret", cred.get("clientSecret").asString()))
                 .andExpect(status().isOk())
                 .andExpect(jsonPath("$.environment").value("prod"))
                 .andExpect(jsonPath("$.secrets.DB_USERNAME").value("orders_prod"));
@@ -180,8 +180,8 @@ class VaultFlowTest {
         assertThat(page0.get("totalItems").asLong()).isGreaterThanOrEqualTo(3);
         assertThat(page0.get("totalPages").asInt()).isGreaterThanOrEqualTo(2);
         // newest first
-        assertThat(page0.get("items").get(0).get("timestamp").asText())
-                .isGreaterThanOrEqualTo(page0.get("items").get(1).get("timestamp").asText());
+        assertThat(page0.get("items").get(0).get("timestamp").asString())
+                .isGreaterThanOrEqualTo(page0.get("items").get(1).get("timestamp").asString());
 
         // the second page continues where the first ended
         JsonNode page1 = mapper.readTree(mvc.perform(get("/api/admin/audit/page?page=1&size=2").header("Authorization", token))
@@ -194,8 +194,8 @@ class VaultFlowTest {
                         .header("Authorization", token))
                 .andExpect(status().isOk()).andReturn().getResponse().getContentAsString());
         assertThat(clientQa.get("items")).isNotEmpty().allSatisfy(e -> {
-            assertThat(e.get("actorType").asText()).isEqualTo("CLIENT");
-            assertThat(e.get("environment").asText()).isEqualTo("qa");
+            assertThat(e.get("actorType").asString()).isEqualTo("CLIENT");
+            assertThat(e.get("environment").asString()).isEqualTo("qa");
         });
         JsonNode search = mapper.readTree(mvc.perform(get("/api/admin/audit/page?q=ORDER-SERVICE-QA")
                         .header("Authorization", token))

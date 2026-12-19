@@ -1,10 +1,10 @@
 package com.example.vault;
 
 import com.example.vault.repository.VaultApplicationRepository;
-import com.fasterxml.jackson.databind.ObjectMapper;
+import tools.jackson.databind.ObjectMapper;
 import org.junit.jupiter.api.Test;
 import org.springframework.beans.factory.annotation.Autowired;
-import org.springframework.boot.test.autoconfigure.web.servlet.AutoConfigureMockMvc;
+import org.springframework.boot.webmvc.test.autoconfigure.AutoConfigureMockMvc;
 import org.springframework.boot.test.context.SpringBootTest;
 import org.springframework.context.annotation.Import;
 import org.springframework.test.context.ActiveProfiles;
@@ -33,7 +33,7 @@ class DevProfileTest {
         String body = mvc.perform(post("/api/auth/dev-login"))
                 .andExpect(status().isOk()).andExpect(jsonPath("$.username").value("admin"))
                 .andReturn().getResponse().getContentAsString();
-        String token = mapper.readTree(body).get("token").asText();
+        String token = mapper.readTree(body).get("token").asString();
         mvc.perform(get("/api/admin/applications").header("Authorization", "Bearer " + token)).andExpect(status().isOk());
     }
 
