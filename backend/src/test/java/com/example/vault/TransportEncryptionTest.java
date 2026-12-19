@@ -2,12 +2,12 @@ package com.example.vault;
 
 import com.example.vault.crypto.TransportContext;
 import com.example.vault.domain.Environment;
-import com.fasterxml.jackson.databind.JsonNode;
-import com.fasterxml.jackson.databind.ObjectMapper;
+import tools.jackson.databind.JsonNode;
+import tools.jackson.databind.ObjectMapper;
 import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Test;
 import org.springframework.beans.factory.annotation.Autowired;
-import org.springframework.boot.test.autoconfigure.web.servlet.AutoConfigureMockMvc;
+import org.springframework.boot.webmvc.test.autoconfigure.AutoConfigureMockMvc;
 import org.springframework.boot.test.context.SpringBootTest;
 import org.springframework.context.annotation.Import;
 import org.springframework.http.MediaType;
@@ -41,7 +41,7 @@ class TransportEncryptionTest {
         String body = mvc.perform(post("/api/auth/login").contentType(MediaType.APPLICATION_JSON)
                         .content(mapper.writeValueAsString(Map.of("username", "admin", "password", pw))))
                 .andExpect(status().isOk()).andReturn().getResponse().getContentAsString();
-        token = "Bearer " + mapper.readTree(body).get("token").asText();
+        token = "Bearer " + mapper.readTree(body).get("token").asString();
         appId = mapper.readTree(mvc.perform(get("/api/admin/applications").header("Authorization", token))
                 .andReturn().getResponse().getContentAsString()).get(0).get("id").asLong();
     }
@@ -55,7 +55,7 @@ class TransportEncryptionTest {
                         .header("X-Vault-Client-Id", "order-service-" + env)
                         .header("X-Vault-Client-Secret", "dummy-" + env + "-client-secret"))
                 .andExpect(status().isOk()).andReturn().getResponse().getContentAsString();
-        return mapper.readTree(body).get("value").asText();
+        return mapper.readTree(body).get("value").asString();
     }
 
     @Test
@@ -155,10 +155,10 @@ class TransportEncryptionTest {
     @Test
     void forgedNonceIsRejected() throws Exception {
         JsonNode key = mapper.readTree(mvc.perform(get("/api/auth/transport-key")).andReturn().getResponse().getContentAsString());
-        String[] parts = key.get("nonce").asText().split("\\.");
+        String[] parts = key.get("nonce").asString().split("\\.");
         long farFuture = java.time.Instant.now().plusSeconds(86400 * 365).getEpochSecond();
         String forged = parts[0] + "." + farFuture + "." + parts[2]; // extend expiry without the HMAC key
-        var forgedKey = ((com.fasterxml.jackson.databind.node.ObjectNode) key.deepCopy()).put("nonce", forged);
+        var forgedKey = ((tools.jackson.databind.node.ObjectNode) key.deepCopy()).put("nonce", forged);
         var payload = client.seal(forgedKey, TransportContext.secretUpdate(appId, Environment.DEV, "DB_URL"), Map.of("value", "v"));
         mvc.perform(put(secretUrl("dev", "DB_URL")).header("Authorization", token)
                         .contentType(MediaType.APPLICATION_JSON).content(mapper.writeValueAsString(Map.of("value", payload))))

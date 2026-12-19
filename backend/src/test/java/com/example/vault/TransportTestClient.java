@@ -1,8 +1,8 @@
 package com.example.vault;
 
 import com.example.vault.crypto.TransportCryptoService;
-import com.fasterxml.jackson.databind.JsonNode;
-import com.fasterxml.jackson.databind.ObjectMapper;
+import tools.jackson.databind.JsonNode;
+import tools.jackson.databind.ObjectMapper;
 import org.springframework.test.web.servlet.MockMvc;
 
 import javax.crypto.Cipher;
@@ -38,7 +38,7 @@ class TransportTestClient {
 
     Map<String, String> seal(JsonNode key, String context, Map<String, String> fields) throws Exception {
         Map<String, String> plain = new LinkedHashMap<>(fields);
-        plain.put("nonce", key.get("nonce").asText());
+        plain.put("nonce", key.get("nonce").asString());
 
         KeyGenerator kg = KeyGenerator.getInstance("AES");
         kg.init(256);
@@ -51,13 +51,13 @@ class TransportTestClient {
         byte[] ct = gcm.doFinal(mapper.writeValueAsBytes(plain));
 
         Cipher rsa = Cipher.getInstance("RSA/ECB/OAEPPadding");
-        rsa.init(Cipher.ENCRYPT_MODE, TransportCryptoService.parsePublicKey(key.get("publicKey").asText()),
+        rsa.init(Cipher.ENCRYPT_MODE, TransportCryptoService.parsePublicKey(key.get("publicKey").asString()),
                 new OAEPParameterSpec("SHA-256", "MGF1", MGF1ParameterSpec.SHA256, PSource.PSpecified.DEFAULT));
         byte[] ek = rsa.doFinal(aes.getEncoded());
 
         Base64.Encoder b64 = Base64.getEncoder();
         Map<String, String> payload = new LinkedHashMap<>();
-        payload.put("keyId", key.get("keyId").asText());
+        payload.put("keyId", key.get("keyId").asString());
         payload.put("encryptedKey", b64.encodeToString(ek));
         payload.put("iv", b64.encodeToString(iv));
         payload.put("ciphertext", b64.encodeToString(ct));
