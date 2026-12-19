@@ -303,7 +303,13 @@ input:disabled { color: var(--muted); }
 .crumbs .tag { align-self: center; }
 .crumb-note { color: var(--muted); font-size: 12px; margin-left: 6px; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
 
-.content { flex: 1; min-height: 0; overflow: auto; padding: 16px 22px 24px; }
+.content { flex: 1; min-height: 0; overflow: auto; padding: 0 0 24px; }
+/* Full width (as in Red Skull): no padding round the views. Cards and tables run edge to edge with one line under
+   each; headings, filters and notes keep a 22px inset. */
+.content > .page > .card, .content > .page > .grid-wrap, .content > .page > .page > .grid-wrap { border-width: 0 0 1px; border-radius: 0; }
+.content > .page > :not(.card, .grid-wrap, .page), .content > .page > .page > :not(.card, .grid-wrap) { padding-left: 22px; padding-right: 22px; }
+.content > .page > :first-child:not(.card, .grid-wrap) { margin-top: 16px; }
+.content > .page > .page { gap: 0; }
 .page { display: flex; flex-direction: column; gap: 16px; }
 
 .statusbar {
