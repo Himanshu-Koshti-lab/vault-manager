@@ -2,8 +2,9 @@
    Vault Manager — design tokens
    The same system as Red Skull and PGaas (charcoal surfaces, one
    accent, status colours kept apart from it), with Vault Manager's
-   own accent: lime, a hue no other console uses and far from the
-   status colours. Change --accent* to re-brand.
+   own accent: an ocean-blue scale
+   0077b6 / 0096c7 / 00b4d8 / 48cae4 / 90e0ef / ade8f4 / caf0f8.
+   Change --accent* to re-brand.
    ============================================================ */
 :root {
   --bg: #0b0b0e;
@@ -18,13 +19,16 @@
   --muted: #84848f;
   --faint: #5a5a66;
 
-  --accent: #a3e635;
-  --accent-strong: #84cc16;
-  --accent-text: #d9f99d;
-  --accent-soft: rgba(163, 230, 53, .11);
-  --accent-line: rgba(190, 242, 100, .42);
-  /* text on a solid accent: lime is light, so dark text */
-  --on-accent: #1a2e05;
+  --accent: #48cae4;
+  --accent-strong: #00b4d8;
+  --accent-text: #90e0ef;
+  --accent-soft: rgba(72, 202, 228, .11);
+  --accent-line: rgba(144, 224, 239, .42);
+  /* text on a solid accent: the dark-theme cyan is light, so dark text */
+  --on-accent: #02303f;
+  --accent-shadow: rgba(0, 180, 216, .55);
+  --avatar-from: #48cae4;
+  --avatar-to: #0077b6;
 
   --ok: #34d399;
   --warn: #fbbf24;
@@ -48,8 +52,8 @@
   --glass: rgba(20, 20, 25, .88);
   --shadow: 0 30px 80px -20px rgba(0, 0, 0, .8);
   --grid-line: rgba(255, 255, 255, .025);
-  --glow-1: rgba(132, 204, 22, .16);
-  --glow-2: rgba(77, 124, 15, .14);
+  --glow-1: rgba(0, 180, 216, .16);
+  --glow-2: rgba(0, 119, 182, .14);
 
   --radius: 10px;
   /* JetBrains Mono everywhere: bundled (@fontsource-variable/jetbrains-mono), so it looks the same on every machine. */
@@ -80,12 +84,13 @@
   --muted: #66718a;
   --faint: #8a94a8;
 
-  --accent: #4d7c0f;
-  --accent-strong: #3f6212;
-  --accent-text: #3f6212;
-  --accent-soft: rgba(77, 124, 15, .10);
-  --accent-line: rgba(77, 124, 15, .40);
+  --accent: #0096c7;
+  --accent-strong: #0077b6;
+  --accent-text: #0077b6;
+  --accent-soft: rgba(0, 150, 199, .10);
+  --accent-line: rgba(0, 119, 182, .40);
   --on-accent: #ffffff;
+  --accent-shadow: rgba(0, 119, 182, .45);
 
   --ok: #10b981;
   --warn: #f59e0b;
@@ -108,8 +113,8 @@
   --glass: rgba(241, 244, 248, .9);
   --shadow: 0 30px 80px -24px rgba(30, 41, 59, .35);
   --grid-line: rgba(15, 23, 42, .045);
-  --glow-1: rgba(101, 163, 13, .14);
-  --glow-2: rgba(132, 204, 22, .08);
+  --glow-1: rgba(0, 150, 199, .14);
+  --glow-2: rgba(72, 202, 228, .10);
 }
 
 * { box-sizing: border-box; }
@@ -124,7 +129,7 @@ pre {
   margin: 0; padding: 10px 12px; overflow-x: auto; line-height: 1.55;
   background: var(--bg); border: 1px solid var(--line); border-radius: 7px; color: var(--text2);
 }
-::selection { background: rgba(163, 230, 53, .32); }
+::selection { background: rgba(72, 202, 228, .32); }
 
 /* ---- controls ---- */
 button, select, input, textarea { font: inherit; color: inherit; }
@@ -144,7 +149,7 @@ button.active { background: var(--accent-soft); border-color: var(--accent-line)
 button.primary {
   background: linear-gradient(180deg, var(--accent), var(--accent-strong));
   color: var(--on-accent); border-color: var(--accent-strong); font-weight: 600;
-  box-shadow: 0 6px 18px -8px rgba(101, 163, 13, .7);
+  box-shadow: 0 6px 18px -8px var(--accent-shadow);
 }
 button.primary:hover:not(:disabled) {
   filter: brightness(1.08); background: linear-gradient(180deg, var(--accent), var(--accent-strong)); border-color: var(--accent-strong);
@@ -212,7 +217,7 @@ input:disabled { color: var(--muted); }
 .avatar {
   flex: none; width: 32px; height: 32px; border-radius: 9px;
   display: grid; place-items: center; font-weight: 700; font-size: 14px;
-  background: linear-gradient(135deg, #a3e635, #3f6212); color: #fff;
+  background: linear-gradient(135deg, var(--avatar-from), var(--avatar-to)); color: #fff;
   box-shadow: inset 0 0 0 1px rgba(255, 255, 255, .12);
 }
 .avatar.small { width: 24px; height: 24px; font-size: 11px; border-radius: 7px; }

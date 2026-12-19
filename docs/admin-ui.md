@@ -72,7 +72,7 @@ The UI uses the same console design as Red Skull and PGaas, with its own accent:
   bottom.
 - Destructive actions (delete secret, revoke credential, delete application) ask in a dialog first; deleting an
   application asks you to type its name. What happened shows in a toast for 5 seconds.
-- Charcoal surfaces and one accent, lime (`--accent` in `frontend/src/styles.css`), a hue no other console uses.
+- Charcoal surfaces and one accent, an ocean-blue scale from `#0077b6` to `#caf0f8` (`--accent` in `frontend/src/styles.css`).
   The status colours are the shared ones: green ok, amber warning, rose error.
 - Dark and light themes: the switch is in the profile menu (your avatar, top right) and on the
   sign-in page. The first visit follows the system
