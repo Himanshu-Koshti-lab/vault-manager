@@ -8,7 +8,7 @@ An admin writes the secrets in a web UI, and backend services read them at start
 - **Encrypted everywhere.** HTTPS with HSTS. Passwords and values are encrypted in the browser before they're sent.
   Values are stored AES-256-GCM encrypted; passwords and client secrets as BCrypt hashes. Every change and read is audited.
 - **Admin console.** The same console design as the other platform apps (Red Skull, PGaas), in dark and light, with
-  a lime accent. Each application has an environment switch and three tabs: Secrets, Credentials and Connect.
+  an ocean-blue accent. Each application has an environment switch and three tabs: Secrets, Credentials and Connect.
   Destructive actions ask first, and deleting an application asks you to type its name.
 
 ![Applications, with secret counts per environment](docs/screenshots/02-applications.png)
