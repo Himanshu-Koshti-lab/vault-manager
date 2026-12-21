@@ -22,7 +22,13 @@ An admin writes the secrets in a web UI, and backend services read them at start
 > ⚠️ Every password, key and credential in this repository is a **dummy value** for local development. Replace them
 > all before real use ([production checklist](docs/production.md)).
 
-See all 14 screenshots on one page: [docs/screenshots.md](docs/screenshots.md).
+**ⓘ About** (top right, or `#about`) shows how a backend service reads its secrets: a moving diagram of who talks to whom, the steps with copyable snippets, code examples and how each call is secured.
+
+| The About page | Who talks to whom, in order |
+|---|---|
+| ![About: what Vault Manager is and how to connect your app](docs/screenshots/15-about.png) | ![The moving diagram of the messages between your app and Vault Manager](docs/screenshots/16-about-flow.gif) |
+
+See all 16 screenshots on one page: [docs/screenshots.md](docs/screenshots.md).
 
 ## Run it
 
