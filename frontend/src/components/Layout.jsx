@@ -6,6 +6,7 @@ import { totalSecrets } from '../envs'
 import { ToastProvider } from './Feedback'
 import Sidebar from './Sidebar'
 import UserMenu from './UserMenu'
+import AboutButton from './About'
 
 const HEALTH_POLL_MS = 30_000
 const SESSION_WARN_MIN = 5
@@ -63,6 +64,7 @@ export default function Layout() {
       <main className="workspace">
         <header className="topbar">
           <Crumbs user={user} apps={apps} />
+          <AboutButton />
           <UserMenu user={user} onSignOut={logout} />
         </header>
         <div className="content">

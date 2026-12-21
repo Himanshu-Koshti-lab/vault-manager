@@ -16,6 +16,8 @@ All screenshots from the `screenshots/` folder, in file order.
 - [Connect](#connect)
 - [Confirm delete app](#confirm-delete-app)
 - [Profile menu](#profile-menu)
+- [About](#about)
+- [About flow](#about-flow)
 
 ## Login
 
@@ -72,3 +74,11 @@ All screenshots from the `screenshots/` folder, in file order.
 ## Profile menu
 
 ![Profile menu](screenshots/14-profile-menu.png)
+
+## About
+
+![About](screenshots/15-about.png)
+
+## About flow
+
+![About flow](screenshots/16-about-flow.gif)
