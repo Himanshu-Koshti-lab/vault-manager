@@ -64,7 +64,7 @@ The UI uses the same console design as Red Skull and PGaas, with its own accent:
   Admin (Audit log). The brand and the Applications header go back to the overview. `«` or
   <kbd>Ctrl</kbd>+<kbd>B</kbd> folds it into a narrow rail of icons; the choice is remembered in the browser.
 - A top bar with where you are (`← Applications / payment-service`) and, at the right, your avatar: the profile
-  menu with the signed-in admin, the **Dark / Light** switch, **Account** and **Sign out** (Escape or a click
+  menu with the signed-in admin, **Account** and **Sign out** (Escape or a click
   elsewhere closes it). The status bar shows the backend's health
   (`/actuator/health`, every 30 s) and the minutes left in your session, in amber from 5 minutes.
 - An application page has the environment switch in its header and three tabs: **Secrets**, **Credentials** and
@@ -72,19 +72,16 @@ The UI uses the same console design as Red Skull and PGaas, with its own accent:
   bottom.
 - Destructive actions (delete secret, revoke credential, delete application) ask in a dialog first; deleting an
   application asks you to type its name. What happened shows in a toast for 5 seconds.
-- Charcoal surfaces and one accent, an ocean-blue scale from `#0077b6` to `#caf0f8` (`--accent` in `frontend/src/styles.css`).
+- Light only (soft blue-grey surfaces, no dark mode and no theme switch) and one accent, an ocean-blue scale from `#0077b6` to `#caf0f8` (`--accent` in `frontend/src/styles.css`).
   The status colours are the shared ones: green ok, amber warning, rose error.
-- Dark and light themes: the switch is in the profile menu (your avatar, top right) and on the
-  sign-in page. The first visit follows the system
-  setting.
 
 Environments are colour-coded: dev sky, qa violet, prod rose. The font (JetBrains Mono) is bundled, so the UI loads
 nothing from third-party servers.
 
-| Light theme | Sidebar folded (Ctrl+B) |
+| Applications | Sidebar folded (Ctrl+B) |
 |---|---|
-| ![Applications in the light theme](screenshots/08-applications-light.png) | ![Prod secrets, light theme, sidebar folded](screenshots/09-secrets-prod-light-collapsed.png) |
+| ![Applications](screenshots/08-applications-light.png) | ![Prod secrets, sidebar folded](screenshots/09-secrets-prod-light-collapsed.png) |
 
-![Profile menu: admin, theme, Account, Sign out](screenshots/14-profile-menu.png)
+![Profile menu: admin, Account, Sign out](screenshots/14-profile-menu.png)
 
 *See also:* [onboarding.md](onboarding.md) · [api.md](api.md#admin)

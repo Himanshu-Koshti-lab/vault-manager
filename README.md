@@ -16,8 +16,8 @@ An admin writes the secrets in a web UI, and backend services read them at start
 | Secrets (values always masked) | Connect a service |
 |---|---|
 | ![Secrets for one environment](docs/screenshots/03-secrets-dev.png) | ![Connect tab: what a service needs, with a curl example](docs/screenshots/12-connect.png) |
-| **Delete application (type its name)** | **Light theme, collapsed sidebar** |
-| ![Delete dialog that asks for the application's name](docs/screenshots/13-confirm-delete-app.png) | ![Prod secrets in the light theme with the sidebar folded](docs/screenshots/09-secrets-prod-light-collapsed.png) |
+| **Delete application (type its name)** | **Collapsed sidebar** |
+| ![Delete dialog that asks for the application's name](docs/screenshots/13-confirm-delete-app.png) | ![Prod secrets with the sidebar folded](docs/screenshots/09-secrets-prod-light-collapsed.png) |
 
 > ⚠️ Every password, key and credential in this repository is a **dummy value** for local development. Replace them
 > all before real use ([production checklist](docs/production.md)).
