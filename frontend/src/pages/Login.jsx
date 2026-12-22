@@ -2,7 +2,6 @@ import { useEffect, useState } from 'react'
 import { Navigate, useNavigate } from 'react-router-dom'
 import { api } from '../api'
 import { useAuth } from '../auth'
-import { ThemeSwitch } from '../theme'
 import { assertSecureContext } from '../transportCrypto'
 
 function insecureContextMessage() {
@@ -44,7 +43,6 @@ export default function Login() {
 
   return (
     <div className="login-screen">
-      <ThemeSwitch className="login-theme" />
       <form className="card login-card" onSubmit={submit}>
         <div className="login-brand">
           <img src="/favicon.svg" alt="" width={40} height={40} />

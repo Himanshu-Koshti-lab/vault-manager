@@ -1,6 +1,5 @@
 import { useEffect, useRef, useState } from 'react'
 import { useNavigate } from 'react-router-dom'
-import { ThemeSwitch } from '../theme'
 
 /**
  * Profile menu at the right of the top bar: the avatar opens a panel with who is signed in, the dark / light switch,
@@ -41,10 +40,6 @@ export default function UserMenu({ user, onSignOut }) {
               <div className="um-name">{user}<span className="tag admin">admin</span></div>
               <div className="um-cap">Full access</div>
             </div>
-          </div>
-          <div className="user-menu-section">
-            <span className="user-menu-label">Theme</span>
-            <ThemeSwitch />
           </div>
           <div className="user-menu-actions">
             <button role="menuitem" onClick={() => { setOpen(false); navigate('/account') }}>Account</button>

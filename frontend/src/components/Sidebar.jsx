@@ -26,7 +26,7 @@ const total = (a) => ENVS.reduce((n, e) => n + (a.secretCounts?.[e] ?? 0), 0)
 
 /**
  * Left rail, in PGaas's order: brand (back to the overview), the applications (+ creates one), the Admin screens (the
- * signed-in admin, theme and sign-out are in the profile menu, UserMenu). Collapses to a narrow rail of icons (names in tooltips) with the « button or Ctrl+B.
+ * signed-in admin, settings and sign-out are in the profile menu, UserMenu). Collapses to a narrow rail of icons (names in tooltips) with the « button or Ctrl+B.
  */
 export default function Sidebar({ apps }) {
   const [collapsed, toggle] = useCollapsed()
