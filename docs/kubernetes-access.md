@@ -39,6 +39,8 @@ Open the application, pick the environment, and on the **Kubernetes access** tab
 namespace and the ServiceAccount the pods run as. The name `default` is refused: every pod that names no ServiceAccount
 runs as it.
 
+![The Kubernetes access tab: rules and the manifest to copy](screenshots/17-kubernetes-access.png)
+
 ### 2. Team: add the agent to the Deployment
 
 Give the service its own ServiceAccount. The tab shows this manifest with your names filled in:

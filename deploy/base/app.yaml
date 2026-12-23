@@ -109,7 +109,7 @@ spec:
             capabilities: {drop: [ALL]}
       containers:
         - name: vault-manager
-          image: vault-manager:2.7.1
+          image: vault-manager:3.0.0
           imagePullPolicy: IfNotPresent   # loaded into kind by `make deploy`, not pulled from a registry
           ports:
             - name: http
