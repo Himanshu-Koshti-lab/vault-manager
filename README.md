@@ -8,7 +8,7 @@ An admin writes the secrets in a web UI, and backend services read them at start
 - **Encrypted everywhere.** HTTPS with HSTS. Passwords and values are encrypted in the browser before they're sent.
   Values are stored AES-256-GCM encrypted; passwords and client secrets as BCrypt hashes. Every change and read is audited.
 - **Admin console.** The same console design as the other platform apps (Red Skull, PGaas), light theme, with
-  an ocean-blue accent. Each application has an environment switch and three tabs: Secrets, Credentials and Connect.
+  an ocean-blue accent. Each application has an environment switch and four tabs: Secrets, Credentials, Kubernetes access and Connect.
   Destructive actions ask first, and deleting an application asks you to type its name.
 
 ![Applications, with secret counts per environment](docs/screenshots/02-applications.png)
@@ -74,6 +74,7 @@ make admin-password   # the generated admin password
 | [Admin UI](docs/admin-ui.md) | Screens, write-only values, generating credentials |
 | [Onboarding](docs/onboarding.md) | Bringing a team or service onto the vault |
 | [Consumer integration](docs/consumer-integration.md) | Reading secrets from Spring Boot, Java, Node.js, Python, Kubernetes |
+| [Kubernetes access](docs/kubernetes-access.md) | Pods read their secrets with their own identity: no client ID or secret to store |
 | [Architecture](docs/architecture.md) | Components, data model, credential scoping |
 | [Encryption and HTTPS](docs/encryption-and-https.md) | Every encryption layer, the in-browser protocol, keys |
 | [Configuration](docs/configuration.md) | Every setting |

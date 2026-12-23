@@ -14,7 +14,8 @@ public record VaultProperties(
         boolean devLogin,
         List<String> corsAllowedOrigins,
         Security security,
-        Transport transport
+        Transport transport,
+        Kubernetes kubernetes
 ) {
     public record Admin(String username, String password) {}
 
@@ -35,4 +36,13 @@ public record VaultProperties(
      * @param nonceTtlSeconds  how long a single-use nonce stays valid after it is issued
      */
     public record Transport(long keyRotationHours, long nonceTtlSeconds) {}
+
+    /**
+     * Kubernetes sign-in: pods read their secrets with their ServiceAccount token instead of a client id and secret.
+     * @param apiUrl    the Kubernetes API the vault asks whether a token is genuine
+     * @param audience  tokens must be issued for this audience
+     * @param tokenFile the vault's own token for that API (needs "create" on tokenreviews); blank with kubectl proxy
+     * @param caFile    CA of that API; blank for plain HTTP or a public certificate
+     */
+    public record Kubernetes(boolean enabled, String apiUrl, String audience, String tokenFile, String caFile) {}
 }

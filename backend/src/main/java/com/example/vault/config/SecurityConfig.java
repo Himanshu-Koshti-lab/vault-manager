@@ -2,10 +2,13 @@ package com.example.vault.config;
 
 import com.example.vault.security.ClientCredentialsAuthFilter;
 import com.example.vault.security.JsonAuthEntryPoint;
+import com.example.vault.security.KubernetesAuthFilter;
+import com.example.vault.security.KubernetesTokenVerifier;
 import com.example.vault.security.RequireHttpsFilter;
 import org.springframework.boot.web.servlet.FilterRegistrationBean;
 import org.springframework.core.Ordered;
 import com.example.vault.service.CredentialService;
+import com.example.vault.service.KubernetesAccessService;
 import com.example.vault.web.dto.ApiError;
 import tools.jackson.databind.ObjectMapper;
 import com.nimbusds.jose.jwk.source.ImmutableSecret;
@@ -49,10 +52,11 @@ public class SecurityConfig {
         return new BCryptPasswordEncoder(12);
     }
 
-    // ------------------------------------------------------------------ consumer API: client id + secret
+    // ------------------------------------------------------------------ consumer API: client id + secret, or a Kubernetes token
     @Bean
     @Order(1)
-    SecurityFilterChain clientApiChain(HttpSecurity http, CredentialService credentials, ObjectMapper mapper) throws Exception {
+    SecurityFilterChain clientApiChain(HttpSecurity http, CredentialService credentials, KubernetesTokenVerifier kubernetes,
+                                       KubernetesAccessService kubernetesAccess, ObjectMapper mapper) throws Exception {
         http.securityMatcher("/api/v1/**")
                 .headers(h -> h.httpStrictTransportSecurity(hsts -> hsts.maxAgeInSeconds(31536000).includeSubDomains(true)))
                 .csrf(c -> c.disable())
@@ -61,9 +65,10 @@ public class SecurityConfig {
                 .formLogin(f -> f.disable())
                 .sessionManagement(s -> s.sessionCreationPolicy(SessionCreationPolicy.STATELESS))
                 .addFilterBefore(new ClientCredentialsAuthFilter(credentials), UsernamePasswordAuthenticationFilter.class)
+                .addFilterAfter(new KubernetesAuthFilter(kubernetes, kubernetesAccess, mapper), ClientCredentialsAuthFilter.class)
                 .authorizeHttpRequests(a -> a.anyRequest().hasRole("CLIENT"))
                 .exceptionHandling(e -> e.authenticationEntryPoint(
-                        new JsonAuthEntryPoint(mapper, "Valid client credentials required (X-Vault-Client-Id / X-Vault-Client-Secret or HTTP Basic)")));
+                        new JsonAuthEntryPoint(mapper, "Valid client credentials required (X-Vault-Client-Id / X-Vault-Client-Secret or HTTP Basic), or a Kubernetes ServiceAccount token issued for this vault")));
         return http.build();
     }
 

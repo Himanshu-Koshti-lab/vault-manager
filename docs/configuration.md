@@ -45,6 +45,18 @@ Every setting Vault Manager reads. This is the **only** list of them; the other 
 | `VAULT_TRANSPORT_KEY_ROTATION_HOURS` | `168` | How often a new transport key pair is generated |
 | `VAULT_TRANSPORT_NONCE_TTL_SECONDS` | `300` | How long a nonce stays valid |
 
+## Kubernetes access
+
+Pods sign in with their ServiceAccount token ([kubernetes-access.md](kubernetes-access.md)).
+
+| Env var | Default | What it sets |
+|---|---|---|
+| `VAULT_KUBERNETES_AUTH` | `false` (`true` in `deploy/`) | Accept Kubernetes tokens on `/api/v1/**` |
+| `VAULT_KUBERNETES_AUDIENCE` | `vault-manager` | The audience a token must be issued for. Change it if one cluster runs several vaults |
+| `VAULT_KUBERNETES_API_URL` | `https://kubernetes.default.svc` | The Kubernetes API that checks the tokens |
+| `VAULT_KUBERNETES_TOKEN_FILE` | the pod's own token | The vault's token for that API; it needs `create` on `tokenreviews`. Blank with `kubectl proxy` |
+| `VAULT_KUBERNETES_CA_FILE` | the pod's cluster CA | CA of that API. Blank for plain HTTP or a public certificate |
+
 ## Database
 
 | Env var | Default (dummy) | What it sets |

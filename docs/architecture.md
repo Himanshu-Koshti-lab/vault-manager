@@ -30,6 +30,7 @@ origin ([deployment.md](deployment.md#container-image)).
 | `applications` | `order-service`, `payment-service`, … |
 | `secrets` | `(application, environment, key)` → the **AES-GCM encrypted** value, its version, and who updated it when |
 | `client_credentials` | `clientId` and the **BCrypt hash** of its secret, bound to one `(application, environment)` |
+| `kubernetes_access` | Kubernetes ServiceAccounts, each bound to one `(application, environment)`. No credential ([details](kubernetes-access.md)) |
 | `admin_users` | Username and the **BCrypt hash** of the password |
 | `audit_events` | Who did what and when; never the secret values |
 | `transport_keys`, `used_nonces` | Key pairs and used nonces for the in-browser encryption ([details](encryption-and-https.md#keys-and-nonces-with-several-instances)) |

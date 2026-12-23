@@ -12,6 +12,8 @@ data:
   VAULT_SEED_DEMO: "true"
   # port-forward is plain HTTP. Behind a TLS Ingress set this to "true".
   VAULT_REQUIRE_HTTPS: "false"
+  # Pods read their secrets with their ServiceAccount token (docs/kubernetes-access.md).
+  VAULT_KUBERNETES_AUTH: "true"
 ---
 apiVersion: v1
 kind: Service
@@ -52,7 +54,8 @@ spec:
       # they can clash with app settings, and Services are found by DNS anyway.
       enableServiceLinks: false
       # The pod runs as the agent's service account (it writes the Secret vault-manager-db), but no token is mounted for the
-      # whole pod: only the agent container gets one (volume agent-sa below). The app never talks to the Kubernetes API.
+      # whole pod: the agent container gets one (agent-sa below), and the vault gets one (kube-api) to ask Kubernetes
+      # whether the tokens of other pods are genuine (kubernetes-auth.yaml).
       serviceAccountName: vault-manager-pgaas-agent
       automountServiceAccountToken: false
       securityContext:
@@ -125,6 +128,7 @@ spec:
             - name: VAULT_DB_PASSWORD
               valueFrom: {secretKeyRef: {name: vault-manager-db, key: SPRING_DATASOURCE_PASSWORD}}
           volumeMounts:
+            - {name: kube-api, mountPath: /var/run/secrets/kubernetes.io/serviceaccount, readOnly: true}
             - {name: tmp, mountPath: /tmp}   # the root filesystem is read-only; Tomcat needs a temp dir
           startupProbe:
             httpGet: {path: /actuator/health/liveness, port: http}
@@ -151,5 +155,11 @@ spec:
               - serviceAccountToken: {path: token, expirationSeconds: 3607}
               - configMap: {name: kube-root-ca.crt, items: [{key: ca.crt, path: ca.crt}]}
               - downwardAPI: {items: [{path: namespace, fieldRef: {fieldPath: metadata.namespace}}]}
+        # The vault's own token and the cluster's CA, for TokenReview.
+        - name: kube-api
+          projected:
+            sources:
+              - serviceAccountToken: {path: token, expirationSeconds: 3607}
+              - configMap: {name: kube-root-ca.crt, items: [{key: ca.crt, path: ca.crt}]}
         - name: tmp
           emptyDir: {}

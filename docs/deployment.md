@@ -59,6 +59,7 @@ default `dev`: `make deploy ENV=dev`. Its database comes from the PGaas of the s
 |---|---|
 | `make pgaas-token` | Once: store the PGaas app token (it isn't shown) |
 | `make deploy` | Build the image → load it into kind → create secrets → apply → wait for the agent and the app |
+| `make agent-image` | Build `vault-agent`, the init container other apps use, and load it into kind |
 | `make port-forward` | Serve the vault at http://localhost:8103 |
 | `make admin-password` | Print the generated admin password |
 | `make status` | Show pods, services, and which database was delivered |
@@ -71,6 +72,7 @@ default `dev`: `make deploy ENV=dev`. Its database comes from the PGaas of the s
 | `deploy/base/` | What runs in every environment, without a namespace ([Kustomize](https://kubectl.docs.kubernetes.io/references/kustomize/), built into `kubectl`) |
 | `deploy/overlays/<env>/` | `dev` (the only environment): the namespace `infra-<env>` (labels `group: infra`, `env: <env>`), and the PGaas of that environment for pgaas-agent. Each overlay's `namespace.yaml` also holds the namespace's shared objects, identical in every repo of the group: the NetworkPolicy `allow-same-environment` (only pods of namespaces with the same `env` label may connect), a ResourceQuota and container defaults (LimitRange). `make port-forward` serves it on 8103 |
 | `deploy/base/app.yaml` | ConfigMap `vault-manager-config`, Service `vault-manager`, and a Deployment with 2 replicas (1 in dev, by the overlay) spread over nodes, reading its database from `vault-manager-db` |
+| `deploy/base/kubernetes-auth.yaml` | A ClusterRole and binding that let the vault check the tokens of pods (TokenReview), for [Kubernetes access](kubernetes-access.md) |
 | `deploy/base/pgaas-agent.yaml` | pgaas-agent: its ServiceAccount, a Role that may write only `vault-manager-db`, its Service (the registry address) and Deployment |
 
 **Secrets.** `make secrets` (run by `make deploy`) creates the Secret `vault-manager-secrets` once, with a random

@@ -2,6 +2,7 @@ import { useCallback, useEffect, useState } from 'react'
 import { useNavigate, useOutletContext, useParams, useSearchParams } from 'react-router-dom'
 import { api, fmt } from '../api'
 import { Confirm, useToast } from '../components/Feedback'
+import KubernetesAccessPanel from '../components/KubernetesAccessPanel'
 import Modal from '../components/Modal'
 import SecretInput from '../components/SecretInput'
 import { ENVS, totalSecrets } from '../envs'
@@ -10,10 +11,11 @@ import { ENVS, totalSecrets } from '../envs'
 // is the UI's own origin; set VITE_PUBLIC_VAULT_URL at build time when services use another address.
 const VAULT_URL = import.meta.env.VITE_PUBLIC_VAULT_URL || window.location.origin
 
-const TABS = [['secrets', 'Secrets'], ['credentials', 'Credentials'], ['connect', 'Connect']]
+const TABS = [['secrets', 'Secrets'], ['credentials', 'Credentials'], ['kubernetes', 'Kubernetes access'], ['connect', 'Connect']]
 
 /**
- * One application: the environment is picked in the header, then one tab at a time (Secrets, Credentials, Connect),
+ * One application: the environment is picked in the header, then one tab at a time (Secrets, Credentials, Kubernetes
+ * access, Connect),
  * and the danger zone at the bottom. Environment and tab are in the URL (?env=prod&tab=credentials).
  */
 export default function ApplicationDetail() {
@@ -32,6 +34,7 @@ export default function ApplicationDetail() {
   const [app, setApp] = useState(null)
   const [error, setError] = useState('')
   const [creds, setCreds] = useState(null)
+  const [rules, setRules] = useState(null)
   const [deleting, setDeleting] = useState(false)
 
   const loadApp = useCallback(() => api.getApp(appId).then((a) => { setApp(a); setError('') }).catch((e) => setError(e.message)), [appId])
@@ -39,12 +42,14 @@ export default function ApplicationDetail() {
   // Credentials of the selected environment: their count shows on the tab.
   const loadCreds = useCallback(() => api.listCredentials(appId, env).then(setCreds).catch((e) => setError(e.message)), [appId, env])
   useEffect(() => { setCreds(null); loadCreds() }, [loadCreds])
+  const loadRules = useCallback(() => api.listK8sAccess(appId, env).then(setRules).catch((e) => setError(e.message)), [appId, env])
+  useEffect(() => { setRules(null); loadRules() }, [loadRules])
   // A change of secrets updates the header and the counts in the sidebar.
   const changed = () => { loadApp(); reloadApps() }
 
   if (!app) return error ? <div className="banner bad">{error}</div> : <p className="muted">loading<span className="cursor" /></p>
 
-  const counts = { secrets: app.secretCounts?.[env] ?? 0, credentials: creds?.length }
+  const counts = { secrets: app.secretCounts?.[env] ?? 0, credentials: creds?.length, kubernetes: rules?.length }
   return (
     <div className="page">
       <div className="card app-head">
@@ -81,13 +86,14 @@ export default function ApplicationDetail() {
 
       {tab === 'secrets' && <SecretsPanel appId={appId} env={env} onChanged={changed} />}
       {tab === 'credentials' && <CredentialsPanel appId={appId} env={env} creds={creds} reload={loadCreds} />}
-      {tab === 'connect' && <ConnectPanel app={app} env={env} creds={creds} onCredentials={() => go({ tab: 'credentials' })} />}
+      {tab === 'kubernetes' && <KubernetesAccessPanel key={env} app={app} env={env} rules={rules} reload={loadRules} />}
+      {tab === 'connect' && <ConnectPanel app={app} env={env} creds={creds} rules={rules} onCredentials={() => go({ tab: 'credentials' })} onKubernetes={() => go({ tab: 'kubernetes' })} />}
 
       <section className="card danger-zone" aria-label="Danger zone">
         <div className="panel">
           <div className="dz-text">
             <h3>Danger zone</h3>
-            <p>Deleting <b>{app.name}</b> removes all its secrets and client credentials, in every environment. Services using it lose access at once.</p>
+            <p>Deleting <b>{app.name}</b> removes all its secrets, client credentials and Kubernetes access rules, in every environment. Services using it lose access at once.</p>
           </div>
           <button className="danger" onClick={() => setDeleting(true)}>Delete application</button>
         </div>
@@ -102,7 +108,7 @@ export default function ApplicationDetail() {
             toast(`Deleted ${app.name} with all its secrets and credentials`)
             navigate('/')
           }}>
-          <p>This deletes <b>{totalSecrets(app)}</b> secrets and every client credential of <b>{app.name}</b>, in dev, qa and prod. It cannot be undone.</p>
+          <p>This deletes <b>{totalSecrets(app)}</b> secrets, every client credential and every Kubernetes access rule of <b>{app.name}</b>, in dev, qa and prod. It cannot be undone.</p>
         </Confirm>
       )}
     </div>
@@ -321,8 +327,9 @@ function NewCredential({ cred, onClose }) {
 
 // ------------------------------------------------------------------ connect
 
-function ConnectPanel({ app, env, creds, onCredentials }) {
+function ConnectPanel({ app, env, creds, rules, onCredentials, onKubernetes }) {
   const active = creds?.filter((c) => c.enabled).length
+  const activeRules = rules?.filter((r) => r.enabled).length
   const snippet = `curl -s ${VAULT_URL}/api/v1/secrets?keys=DB_URL,DB_PASSWORD \\
   -H "X-Vault-Client-Id: <client-id-for-${env}>" \\
   -H "X-Vault-Client-Secret: <client-secret>"`
@@ -332,6 +339,7 @@ function ConnectPanel({ app, env, creds, onCredentials }) {
         <h3>Read the secrets from a backend</h3>
         <p>A service reads <b>{app.name}</b>'s <span className={`tag env-${env}`}>{env}</span> secrets once at startup, with a client id and secret for this environment.</p>
         <pre>{snippet}</pre>
+        <p>In Kubernetes, a pod can read them without any stored credential: see <button className="mini" onClick={onKubernetes}>Kubernetes access</button></p>
         <p>For Spring Boot, Java, Node.js, Python, Docker and Kubernetes, see <code>docs/consumer-integration.md</code> in the repository.</p>
       </div>
       <div className="card panel">
@@ -342,6 +350,8 @@ function ConnectPanel({ app, env, creds, onCredentials }) {
           <dt>Environment</dt><dd><span className={`tag env-${env}`}>{env}</span></dd>
           <dt>Credentials</dt>
           <dd>{creds ? `${active} active of ${creds.length}` : '…'} <button className="mini" onClick={onCredentials}>{creds?.length ? 'Manage' : 'Generate one'}</button></dd>
+          <dt>Kubernetes</dt>
+          <dd>{rules ? `${activeRules} active of ${rules.length} rules` : '…'} <button className="mini" onClick={onKubernetes}>{rules?.length ? 'Manage' : 'Add one'}</button></dd>
         </dl>
       </div>
     </section>

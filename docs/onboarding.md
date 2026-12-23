@@ -92,7 +92,10 @@ In the admin UI:
 
 ## 5. Step 3: Admin generates credentials and hands them over
 
-For **each** environment the service runs in:
+**Does the service run in the vault's Kubernetes cluster?** Then no credential is needed: add its ServiceAccount on the
+**Kubernetes access** tab, and the team follows [kubernetes-access.md](kubernetes-access.md) instead of steps 3 and 4.
+
+Otherwise, for **each** environment the service runs in:
 
 1. Pick the environment in the application's header, open the **Credentials** tab and click **Generate
    credential**. Add a label such as `payments k8s`.

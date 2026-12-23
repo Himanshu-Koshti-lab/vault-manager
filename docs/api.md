@@ -36,6 +36,11 @@ Send `Authorization: Bearer <token>`. `{env}` is `dev`, `qa` or `prod`.
 | POST | `/api/admin/applications/{id}/envs/{env}/credentials` | `{"label"}` (optional) | `201`, `{"clientId","clientSecret",…}`. **The secret is shown only once** |
 | PATCH | `/api/admin/applications/{id}/credentials/{clientId}` | `{"enabled":false}` | `204` |
 | DELETE | `/api/admin/applications/{id}/credentials/{clientId}` | | `204` (revoke) |
+| GET | `/api/admin/kubernetes` | | `{"enabled","audience"}`: whether pods can sign in with Kubernetes tokens |
+| GET | `/api/admin/applications/{id}/envs/{env}/kubernetes-access` | | Access rules: id, namespace, serviceAccount, enabled, last used |
+| POST | `/api/admin/applications/{id}/envs/{env}/kubernetes-access` | `{"namespace","serviceAccount"}` | `201`, the rule. `409` if the ServiceAccount already has one |
+| PATCH | `/api/admin/applications/{id}/kubernetes-access/{ruleId}` | `{"enabled":false}` | `204` |
+| DELETE | `/api/admin/applications/{id}/kubernetes-access/{ruleId}` | | `204` |
 | GET | `/api/admin/audit?limit=100` | | The latest audit events (at most 500) |
 | GET | `/api/admin/audit/page?page=0&size=25&q=&actorType=&env=&action=` | | One page, newest first: `{"items","page","size","totalItems","totalPages","actions"}` |
 
@@ -50,7 +55,9 @@ Send `Authorization: Bearer <token>`. `{env}` is `dev`, `qa` or `prod`.
 ## Consumer
 
 For backend services. Send the client credentials as `X-Vault-Client-Id` and `X-Vault-Client-Secret` headers, or
-with HTTP Basic auth. Responses are sent with `Cache-Control: no-store`.
+with HTTP Basic auth. Pods can send `Authorization: Bearer <ServiceAccount token>` instead
+([kubernetes-access.md](kubernetes-access.md)): `403 KUBERNETES_ACCESS_DENIED` means no enabled rule, and
+`503 KUBERNETES_UNAVAILABLE` that the vault could not check the token. Responses are sent with `Cache-Control: no-store`.
 
 | Method | Path | Response |
 |---|---|---|

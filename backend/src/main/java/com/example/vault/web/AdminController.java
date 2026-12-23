@@ -4,9 +4,11 @@ import com.example.vault.crypto.TransportContext;
 import com.example.vault.crypto.TransportCryptoService;
 import com.example.vault.domain.Environment;
 import com.example.vault.domain.VaultApplication;
+import com.example.vault.security.KubernetesTokenVerifier;
 import com.example.vault.service.ApplicationService;
 import com.example.vault.service.AuditService;
 import com.example.vault.service.CredentialService;
+import com.example.vault.service.KubernetesAccessService;
 import com.example.vault.service.SecretService;
 import com.example.vault.web.dto.Dtos.*;
 
@@ -30,14 +32,19 @@ public class AdminController {
     private final ApplicationService applications;
     private final SecretService secrets;
     private final CredentialService credentials;
+    private final KubernetesAccessService kubernetesAccess;
+    private final KubernetesTokenVerifier kubernetes;
     private final AuditService audit;
     private final TransportCryptoService transport;
 
     public AdminController(ApplicationService applications, SecretService secrets,
-                           CredentialService credentials, AuditService audit, TransportCryptoService transport) {
+                           CredentialService credentials, KubernetesAccessService kubernetesAccess,
+                           KubernetesTokenVerifier kubernetes, AuditService audit, TransportCryptoService transport) {
         this.applications = applications;
         this.secrets = secrets;
         this.credentials = credentials;
+        this.kubernetesAccess = kubernetesAccess;
+        this.kubernetes = kubernetes;
         this.audit = audit;
         this.transport = transport;
     }
@@ -125,6 +132,41 @@ public class AdminController {
     public ResponseEntity<Void> revokeCredential(@AuthenticationPrincipal Jwt jwt, @PathVariable Long appId,
                                                  @PathVariable String clientId) {
         credentials.revoke(applications.find(appId), clientId, jwt.getSubject());
+        return ResponseEntity.noContent().build();
+    }
+
+    // ---------------------------------------------------------------- Kubernetes access rules
+
+    @GetMapping("/kubernetes")
+    public KubernetesStatus kubernetesStatus() {
+        return new KubernetesStatus(kubernetes.enabled(), kubernetes.audience());
+    }
+
+    @GetMapping("/applications/{appId}/envs/{env}/kubernetes-access")
+    public List<KubernetesAccessView> listKubernetesAccess(@PathVariable Long appId, @PathVariable String env) {
+        return kubernetesAccess.list(applications.find(appId), Environment.from(env));
+    }
+
+    @PostMapping("/applications/{appId}/envs/{env}/kubernetes-access")
+    @ResponseStatus(HttpStatus.CREATED)
+    public KubernetesAccessView createKubernetesAccess(@AuthenticationPrincipal Jwt jwt, @PathVariable Long appId,
+                                                       @PathVariable String env, @Valid @RequestBody CreateKubernetesAccessRequest req) {
+        return kubernetesAccess.create(applications.find(appId), Environment.from(env), req.namespace(), req.serviceAccount(), jwt.getSubject());
+    }
+
+    @PatchMapping("/applications/{appId}/kubernetes-access/{ruleId}")
+    public ResponseEntity<Void> toggleKubernetesAccess(@AuthenticationPrincipal Jwt jwt, @PathVariable Long appId,
+                                                       @PathVariable Long ruleId, @RequestBody Map<String, Boolean> body) {
+        Boolean enabled = body.get("enabled");
+        if (enabled == null) throw ApiException.badRequest("'enabled' is required");
+        kubernetesAccess.setEnabled(applications.find(appId), ruleId, enabled, jwt.getSubject());
+        return ResponseEntity.noContent().build();
+    }
+
+    @DeleteMapping("/applications/{appId}/kubernetes-access/{ruleId}")
+    public ResponseEntity<Void> deleteKubernetesAccess(@AuthenticationPrincipal Jwt jwt, @PathVariable Long appId,
+                                                       @PathVariable Long ruleId) {
+        kubernetesAccess.delete(applications.find(appId), ruleId, jwt.getSubject());
         return ResponseEntity.noContent().build();
     }
 

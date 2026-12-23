@@ -89,6 +89,14 @@ export const api = {
     request('PATCH', `${app(id)}/credentials/${encodeURIComponent(clientId)}`, { enabled }),
   revokeCredential: (id, clientId) => request('DELETE', `${app(id)}/credentials/${encodeURIComponent(clientId)}`),
 
+  /** { enabled, audience }: whether this vault accepts Kubernetes tokens. */
+  kubernetesStatus: () => request('GET', '/api/admin/kubernetes'),
+  listK8sAccess: (id, env) => request('GET', `${app(id)}/envs/${env}/kubernetes-access`),
+  createK8sAccess: (id, env, namespace, serviceAccount) =>
+    request('POST', `${app(id)}/envs/${env}/kubernetes-access`, { namespace, serviceAccount }),
+  toggleK8sAccess: (id, ruleId, enabled) => request('PATCH', `${app(id)}/kubernetes-access/${ruleId}`, { enabled }),
+  deleteK8sAccess: (id, ruleId) => request('DELETE', `${app(id)}/kubernetes-access/${ruleId}`),
+
   audit: (limit = 200) => request('GET', `/api/admin/audit?limit=${limit}`),
   auditPage: (filters) => {
     const qs = new URLSearchParams(Object.entries(filters).filter(([, v]) => v !== '' && v != null))

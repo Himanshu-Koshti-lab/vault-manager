@@ -2,6 +2,7 @@
 # ENV picks the environment (default dev): namespace infra-$(ENV), shared with PGaas; manifests deploy/overlays/$(ENV)/.
 #   make pgaas-token      store the app token a PGaas admin issued (once; asks for it, does not echo it)
 #   make deploy           build image → load into kind → create secrets → apply → wait (the database comes from PGaas)
+#   make agent-image      build vault-agent, which other apps run as an init container, and load it into kind
 #   make port-forward     open http://localhost:8103
 #   make admin-password   print the generated admin password
 #   make undeploy         delete Vault Manager and its keys (the shared namespace and the database in PGaas stay)
@@ -16,14 +17,20 @@ $(error No overlay for ENV=$(ENV): see deploy/overlays/)
 endif
 VERSION      := 2.7.1
 IMAGE        := vault-manager:$(VERSION)
+# The init container other apps use to read their secrets (agent/, docs/kubernetes-access.md).
+AGENT_IMAGE  := vault-agent:1.0.0
 # Local port (dev is the only environment).
 LOCAL_PORT   ?= 8103
 SHELL        := /bin/bash
 
-.PHONY: image kind-load secrets pgaas-token check-token deploy status port-forward admin-password undeploy
+.PHONY: image agent-image kind-load secrets pgaas-token check-token deploy status port-forward admin-password undeploy
 
 image:
 	docker build -t $(IMAGE) .
+
+agent-image:
+	docker build -t $(AGENT_IMAGE) agent
+	kind load docker-image $(AGENT_IMAGE) --name $(KIND_CLUSTER)
 
 kind-load: image
 	kind load docker-image $(IMAGE) --name $(KIND_CLUSTER)
