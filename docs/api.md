@@ -13,6 +13,8 @@ refused with `400 MALFORMED_REQUEST`. The format is in
 |---|---|---|---|
 | GET | `/api/auth/transport-key` | | Public key and a single-use nonce for in-browser encryption. Public, `no-store` |
 | POST | `/api/auth/login` | `{"username","password":🔒}` | → `{"token","username","expiresAt"}` |
+| GET | `/api/auth/dev-login` | | Whether one-click sign-in is on: `{"enabled":true,"username"}` or `{"enabled":false}`. Public |
+| POST | `/api/auth/dev-login` | | Signs in as the admin with no password; the response is the same as for login. `404` unless `VAULT_DEV_LOGIN` is on (profile `dev`). **Development only** |
 | GET | `/api/auth/me` | | The signed-in admin |
 | POST | `/api/auth/change-password` | `{"passwords":🔒}` (`currentPassword`, `newPassword`) | `204` |
 

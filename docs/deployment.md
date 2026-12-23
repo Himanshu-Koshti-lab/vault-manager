@@ -77,7 +77,9 @@ default `dev`: `make deploy ENV=dev`. Its database comes from the PGaas of the s
 master key, JWT secret and admin password. It never regenerates it, because a new master key couldn't decrypt the
 secrets already stored. Keep a copy of `VAULT_MASTER_KEY` outside the cluster if the data matters.
 
-The kind setup seeds the demo application, and leaves `VAULT_REQUIRE_HTTPS` off because port-forward is plain HTTP.
+The dev overlay sets `SPRING_PROFILES_ACTIVE=dev` and `VAULT_SEED_DEMO=false`: the vault starts with no applications, and
+the sign-in page offers **Sign in as admin** without a password, so never use it for real secrets. The base alone would
+seed the demo application. `VAULT_REQUIRE_HTTPS` is off because port-forward is plain HTTP.
 
 **Moving from the `vault-manager` namespace:** versions up to 1.6.0 ran in their own namespace. In `infra-dev`
 Vault Manager starts fresh, with a new master key and an empty database from the new PGaas; nothing is carried over.

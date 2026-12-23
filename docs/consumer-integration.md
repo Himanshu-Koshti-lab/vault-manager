@@ -449,13 +449,31 @@ This works for any language. It needs `curl` and `jq` in the image.
 ```bash
 #!/bin/sh
 # entrypoint.sh
-set -e
-eval "$(curl -sf "$VAULT_URL/api/v1/secrets" \
+set -eu
+
+# VAULT_KEYS: the keys this service needs, for example DB_URL,DB_PASSWORD. Leave it out to load everything.
+body=$(curl -sSf --max-time 10 "$VAULT_URL/api/v1/secrets${VAULT_KEYS:+?keys=$VAULT_KEYS}" \
   -H "X-Vault-Client-Id: $VAULT_CLIENT_ID" \
-  -H "X-Vault-Client-Secret: $VAULT_CLIENT_SECRET" \
-  | jq -r '.secrets | to_entries[] | "export \(.key)=\(.value | @sh)"')"
+  -H "X-Vault-Client-Secret: $VAULT_CLIENT_SECRET") \
+  || { echo "Could not load secrets from Vault Manager" >&2; exit 1; }
+
+exports=$(printf '%s' "$body" | jq -er '
+  if (.missing | length) > 0 then error("Secrets missing in vault: \(.missing | join(", "))")
+  else .secrets | to_entries[] | "export \(.key)=\(.value | @sh)" end') \
+  || { echo "Vault Manager did not return the secrets this service needs" >&2; exit 1; }
+
+eval "$exports"
 exec "$@"
 ```
+
+The container stops with exit code 1 if the vault can't be reached, the credential is refused, no secrets come back,
+or a key in `VAULT_KEYS` is missing. Set `VAULT_KEYS`: without it the vault can't know that a key is missing.
+
+Keep the two steps separate. In `eval "$(curl … | jq …)"` a failed `curl` goes unnoticed, even with `set -e`, and the
+app starts without its secrets.
+
+Keys become environment variable names, so this script needs keys made of letters, digits and `_` that don't start
+with a digit (`DB_PASSWORD`, not `spring.datasource.password`).
 
 ```dockerfile
 COPY entrypoint.sh /entrypoint.sh
@@ -502,10 +520,16 @@ spec:
           env:
             - name: VAULT_URL
               value: http://vault-manager.infra-dev.svc:8080   # Service "vault-manager" in namespace "infra-dev" (deploy/)
+            - name: VAULT_KEYS                                 # read by entrypoint.sh above
+              value: DB_URL,DB_PASSWORD
           envFrom:
             - secretRef:
                 name: order-service-vault
 ```
+
+The service's namespace needs the same `env` label as the vault's (`env: dev` for `infra-dev`): the NetworkPolicy
+`allow-same-environment` lets no other namespace connect. See
+[onboarding.md](onboarding.md#5-step-3-admin-generates-credentials-and-hands-them-over).
 
 ---
 
@@ -538,7 +562,7 @@ keep the secrets they already loaded.
 | Startup is slow (~0.2 s per call) | BCrypt check of the client secret, which is slow on purpose | Fetch everything in **one** call at startup and keep it in memory |
 | `403 HTTPS_REQUIRED` | `VAULT_URL` uses `http://` | Switch to `https://` |
 | `PKIX path building failed` / `CERTIFICATE_VERIFY_FAILED` | Vault certificate is from a CA your runtime doesn't trust | Trust the CA ([encryption-and-https.md §10](encryption-and-https.md#consumer-applications-and-https)) |
-| `Connection refused` / timeout | Vault unreachable from this network | Check `VAULT_URL`, DNS and firewall rules. The service is meant to fail at startup in this case |
+| `Connection refused` / timeout | Vault unreachable from this network. In Kubernetes: the service's namespace doesn't have the vault's `env` label | Check `VAULT_URL`, DNS and firewall rules, and `kubectl get ns --show-labels`. The service is meant to fail at startup in this case |
 | Spring: `Could not resolve placeholder 'DB_URL'` | Post-processor not registered, or `vault.enabled=false` | Check `META-INF/spring.factories` and the class name in it |
 
 The **Audit log** page in the admin UI shows every read (`SECRETS_READ`) and every failed attempt
