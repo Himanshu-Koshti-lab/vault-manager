@@ -45,6 +45,11 @@ export const ABOUT = {
     codeTitle: 'Use it from your code',
     stacks: [
         {
+            name: 'Kubernetes, no credential',
+            hint: 'The `vault-agent` init container signs in with the pod’s own ServiceAccount token, so there is no client id or secret to store. An admin adds one rule on the Kubernetes access tab, which also shows the full manifest. Guide: `docs/kubernetes-access.md`.',
+            code: 'initContainers:\n  - name: vault-agent\n    image: vault-agent:1.0.0\n    env:\n      - {name: VAULT_URL, value: "http://vault-manager.infra-dev.svc:8080"}\n      - {name: VAULT_KEYS, value: "DB_URL,DB_PASSWORD"}\n    volumeMounts:\n      - {name: vault-token, mountPath: /var/run/secrets/vault, readOnly: true}\n      - {name: vault-secrets, mountPath: /vault/secrets}',
+        },
+        {
             name: 'Spring Boot',
             hint: 'An `EnvironmentPostProcessor` loads the secrets before the context starts, so ordinary `${KEY}` placeholders work. The full class is in `docs/consumer-integration.md`.',
             code: '# application.yml\nvault:\n  url: ${VAULT_URL}\n  client-id: ${VAULT_CLIENT_ID}\n  client-secret: ${VAULT_CLIENT_SECRET}\n  keys: DB_URL,DB_PASSWORD\n\nspring:\n  datasource:\n    url: ${DB_URL}\n    password: ${DB_PASSWORD}',

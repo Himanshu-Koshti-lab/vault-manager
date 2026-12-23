@@ -3,6 +3,7 @@ package com.example.vault.service;
 import com.example.vault.domain.Environment;
 import com.example.vault.domain.VaultApplication;
 import com.example.vault.repository.ClientCredentialRepository;
+import com.example.vault.repository.KubernetesAccessRepository;
 import com.example.vault.repository.SecretRepository;
 import com.example.vault.repository.VaultApplicationRepository;
 import com.example.vault.web.ApiException;
@@ -17,13 +18,15 @@ public class ApplicationService {
     private final VaultApplicationRepository apps;
     private final SecretRepository secrets;
     private final ClientCredentialRepository credentials;
+    private final KubernetesAccessRepository kubernetesAccess;
     private final AuditService audit;
 
     public ApplicationService(VaultApplicationRepository apps, SecretRepository secrets,
-                              ClientCredentialRepository credentials, AuditService audit) {
+                              ClientCredentialRepository credentials, KubernetesAccessRepository kubernetesAccess, AuditService audit) {
         this.apps = apps;
         this.secrets = secrets;
         this.credentials = credentials;
+        this.kubernetesAccess = kubernetesAccess;
         this.audit = audit;
     }
 
@@ -58,8 +61,9 @@ public class ApplicationService {
         VaultApplication app = find(id);
         secrets.deleteByApplication(app);
         credentials.deleteByApplication(app);
+        kubernetesAccess.deleteByApplication(app);
         apps.delete(app);
-        audit.admin(actor, "APP_DELETED", app.getName(), null, "all secrets and credentials removed");
+        audit.admin(actor, "APP_DELETED", app.getName(), null, "all secrets, credentials and Kubernetes access rules removed");
     }
 
     public VaultApplication find(Long id) {

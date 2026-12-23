@@ -40,6 +40,9 @@ at startup. It covers Spring Boot, plain Java, Node.js, Python and shell / Docke
  keeps the secrets in memory, then starts serving traffic
 ```
 
+> **In Kubernetes you can skip the credential:** the `vault-agent` init container signs in with the pod's own identity.
+> See [kubernetes-access.md](kubernetes-access.md). The rest of this page is for a client ID and secret.
+
 Your application needs **three values**:
 
 | Variable | Example (dummy) | Meaning |

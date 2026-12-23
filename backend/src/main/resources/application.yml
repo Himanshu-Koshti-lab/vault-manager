@@ -68,3 +68,12 @@ vault:
     # In-browser encryption of passwords/secret values (see docs/encryption-and-https.md)
     key-rotation-hours: ${VAULT_TRANSPORT_KEY_ROTATION_HOURS:168}
     nonce-ttl-seconds: ${VAULT_TRANSPORT_NONCE_TTL_SECONDS:300}
+  kubernetes:
+    # Pods sign in with their ServiceAccount token instead of a client id and secret (see docs/kubernetes-access.md).
+    # The defaults are those of a pod. On a developer machine: `kubectl proxy`, VAULT_KUBERNETES_API_URL=http://localhost:8001
+    # and blank token and CA files.
+    enabled: ${VAULT_KUBERNETES_AUTH:false}
+    api-url: ${VAULT_KUBERNETES_API_URL:https://kubernetes.default.svc}
+    audience: ${VAULT_KUBERNETES_AUDIENCE:vault-manager}
+    token-file: ${VAULT_KUBERNETES_TOKEN_FILE:/var/run/secrets/kubernetes.io/serviceaccount/token}
+    ca-file: ${VAULT_KUBERNETES_CA_FILE:/var/run/secrets/kubernetes.io/serviceaccount/ca.crt}

@@ -12,7 +12,7 @@ What each screen of the admin UI does, and how to create credentials for a new s
 |---|---|
 | **Login** | Sign in with username and password. The session (a JWT) lasts 60 minutes. With the Spring profile `dev`, a **Sign in as admin** button signs in without a password |
 | **Applications** | See the totals (applications, secrets, secrets per environment) and each application's secret count per environment. Create an application here or with **+** in the sidebar. With none yet, the page shows one card with **Create your first application** |
-| **Application** | Pick the environment (**dev**, **qa**, **prod**) in the header, then a tab. **Secrets:** add, update with a new value (the version goes up), delete. Values always show as `••••••`. **Credentials:** generate, disable or enable, revoke. **Connect:** what a service needs (vault URL, application, environment, credentials) and a `curl` example. **Danger zone** at the bottom: delete the application. The URL keeps the environment and tab (`?env=prod&tab=credentials`) |
+| **Application** | Pick the environment (**dev**, **qa**, **prod**) in the header, then a tab. **Secrets:** add, update with a new value (the version goes up), delete. Values always show as `••••••`. **Credentials:** generate, disable or enable, revoke. **Kubernetes access:** which ServiceAccounts read the secrets without a credential ([details](kubernetes-access.md)). **Connect:** what a service needs (vault URL, application, environment, credentials) and a `curl` example. **Danger zone** at the bottom: delete the application. The URL keeps the environment and tab (`?env=prod&tab=credentials`) |
 | **Audit log** | Every sign-in, change and client read, grouped by day. Search; filter by actor, environment and action; show 10, 25, 50 or 100 rows per page. The URL keeps the page and filters |
 | **Account** | Change the admin password |
 
@@ -67,8 +67,8 @@ The UI uses the same console design as Red Skull and PGaas, with its own accent:
   menu with the signed-in admin, **Account** and **Sign out** (Escape or a click
   elsewhere closes it). The status bar shows the backend's health
   (`/actuator/health`, every 30 s) and the minutes left in your session, in amber from 5 minutes.
-- An application page has the environment switch in its header and three tabs: **Secrets**, **Credentials** and
-  **Connect** (what a service needs, and a `curl` example). Deleting the application is in the danger zone at the
+- An application page has the environment switch in its header and four tabs: **Secrets**, **Credentials**, **Kubernetes
+  access** and **Connect** (what a service needs, and a `curl` example). Deleting the application is in the danger zone at the
   bottom.
 - Destructive actions (delete secret, revoke credential, delete application) ask in a dialog first; deleting an
   application asks you to type its name. What happened shows in a toast for 5 seconds.

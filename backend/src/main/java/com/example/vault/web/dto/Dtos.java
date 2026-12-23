@@ -55,6 +55,17 @@ public final class Dtos {
     public record NewCredentialResponse(String clientId, String clientSecret, String application, String environment,
                                         String note) {}
 
+    // ---- Kubernetes access rules
+    /** RFC 1123 label: a namespace, and the ServiceAccount names we accept. */
+    public static final String K8S_NAME_PATTERN = "^[a-z0-9]([a-z0-9-]{0,61}[a-z0-9])?$";
+    public record CreateKubernetesAccessRequest(
+            @NotBlank @Pattern(regexp = K8S_NAME_PATTERN, message = "lowercase letters, digits and '-' (at most 63 chars)") String namespace,
+            @NotBlank @Pattern(regexp = K8S_NAME_PATTERN, message = "lowercase letters, digits and '-' (at most 63 chars)") String serviceAccount) {}
+    public record KubernetesAccessView(Long id, String namespace, String serviceAccount, boolean enabled,
+                                       Instant createdAt, String createdBy, Instant lastUsedAt) {}
+    /** Whether this vault accepts Kubernetes tokens, and the audience they must be issued for. */
+    public record KubernetesStatus(boolean enabled, String audience) {}
+
     // ---- client (consumer) API
     public record SecretBundle(String application, String environment, Map<String, String> secrets, List<String> missing) {}
     public record SecretValue(String application, String environment, String key, String value, int version) {}

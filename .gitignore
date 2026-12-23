@@ -2,6 +2,7 @@
 target/
 dist/
 node_modules/
+__pycache__/
 
 # old local H2 database files from v1.0.0 (contain encrypted secrets + bcrypt hashes)
 backend/data/

@@ -10,6 +10,7 @@ Start with the [README](../README.md) to run the vault. Each page below covers *
 | [Admin UI](admin-ui.md) | manage applications, secrets, credentials and the audit log |
 | [Onboarding](onboarding.md) | bring a team or service onto the vault, from request to go-live |
 | [Consumer integration](consumer-integration.md) | read secrets from your service (Spring Boot, Java, Node.js, Python, Kubernetes) |
+| [Kubernetes access](kubernetes-access.md) | let pods read their secrets with their own identity, with no client ID or secret to store |
 
 ## Running the vault
 
