@@ -18,6 +18,7 @@ All screenshots from the `screenshots/` folder, in file order.
 - [Profile menu](#profile-menu)
 - [About](#about)
 - [About flow](#about-flow)
+- [Kubernetes access](#kubernetes-access)
 
 ## Login
 
@@ -82,3 +83,7 @@ All screenshots from the `screenshots/` folder, in file order.
 ## About flow
 
 ![About flow](screenshots/16-about-flow.gif)
+
+## Kubernetes access
+
+![Kubernetes access](screenshots/17-kubernetes-access.png)

@@ -15,7 +15,7 @@ OVERLAY      := deploy/overlays/$(ENV)
 ifeq ($(wildcard $(OVERLAY)/kustomization.yaml),)
 $(error No overlay for ENV=$(ENV): see deploy/overlays/)
 endif
-VERSION      := 2.7.1
+VERSION      := 3.0.0
 IMAGE        := vault-manager:$(VERSION)
 # The init container other apps use to read their secrets (agent/, docs/kubernetes-access.md).
 AGENT_IMAGE  := vault-agent:1.0.0

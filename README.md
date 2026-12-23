@@ -28,7 +28,7 @@ An admin writes the secrets in a web UI, and backend services read them at start
 |---|---|
 | ![About: what Vault Manager is and how to connect your app](docs/screenshots/15-about.png) | ![The moving diagram of the messages between your app and Vault Manager](docs/screenshots/16-about-flow.gif) |
 
-See all 16 screenshots on one page: [docs/screenshots.md](docs/screenshots.md).
+See all 17 screenshots on one page: [docs/screenshots.md](docs/screenshots.md).
 
 ## Run it
 
