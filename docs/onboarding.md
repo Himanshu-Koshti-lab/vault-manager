@@ -117,6 +117,18 @@ Which `VAULT_URL` to use:
 | Same Kubernetes cluster as the vault (`deploy/`) | `http://vault-manager.infra-dev.svc:8080` (namespace `infra-<env>`) |
 | Anywhere else | The vault's public `https://` URL |
 
+**In the same cluster, check the namespace label first.** The NetworkPolicy `allow-same-environment` in
+`infra-<env>` accepts connections only from namespaces with the same `env` label. `product-dev` already has
+`env=dev`. For another namespace, such as `payments`, the platform team adds it:
+
+```bash
+kubectl get namespace payments --show-labels
+kubectl label namespace payments env=dev
+```
+
+Without the label, requests to the vault time out or are refused. The label opens every app in `infra-dev` to that
+namespace, not only the vault, so agree on it with the platform team.
+
 The credential decides the application **and** the environment. A `…-dev-…` credential can only
 read dev secrets of that one application. One credential per application per environment;
 never share one between services.

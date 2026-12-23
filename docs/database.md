@@ -3,7 +3,7 @@
 In Kubernetes, Vault Manager does not run its own database. 1.6.0 started with an empty one: data from the
 PostgreSQL that earlier versions ran in the namespace is not carried over. It gets a PostgreSQL database,
 `vault-manager-dev-host-request-db`, from [PGaas](https://github.com/Himanshu-Koshti-lab/PGaas) through
-**pgaas-agent**, which runs next to it in the `vault-manager` namespace. The full design, for any app, is in
+**pgaas-agent**, which runs as a sidecar in its pod, in the namespace `infra-dev`. The full design, for any app, is in
 PGaas's [docs/database-setup.md](https://github.com/Himanshu-Koshti-lab/PGaas/blob/main/docs/database-setup.md).
 
 **No app code changed.** The agent's Secret has `SPRING_DATASOURCE_URL`, `_USERNAME` and `_PASSWORD`;
@@ -39,7 +39,7 @@ flowchart TD
     B --> C["make pgaas-token<br/>(Secret vault-manager-pgaas-token, not echoed)"]
     C --> D["make deploy"]
     D --> E["agent writes Secret<br/>vault-manager-db"]
-    E --> F["2 pods start;<br/>Flyway creates the schema"]
+    E --> F["the pod starts;<br/>Flyway creates the schema"]
     F --> OK(["Vault Manager on PGaas ✓"])
 ```
 
@@ -49,14 +49,14 @@ flowchart TD
 sequenceDiagram
     autonumber
     participant M as make deploy
-    participant Agent as vault-manager-pgaas-agent
+    participant Agent as pgaas-agent (sidecar)
     participant PGaas
     participant S as Secret vault-manager-db
-    participant App as Vault Manager pods (×2)
+    participant App as Vault Manager container
     participant PG as PostgreSQL
 
-    M->>Agent: apply 30-pgaas-agent.yaml
-    M->>App: apply 20-app.yaml
+    M->>Agent: kubectl apply -k deploy/overlays/dev
+    Note over Agent,App: one pod: the agent starts first
     Note over App: CreateContainerConfigError:<br/>waiting for vault-manager-db
     Agent->>PGaas: POST /api/v1/databases/vault-manager/dev (token)
     PGaas-->>Agent: 202
