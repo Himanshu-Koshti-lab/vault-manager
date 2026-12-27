@@ -11,6 +11,10 @@ An admin writes the secrets in a web UI, and backend services read them at start
   an ocean-blue accent. Each application has an environment switch and four tabs: Secrets, Credentials, Kubernetes access and Connect.
   Destructive actions ask first, and deleting an application asks you to type its name.
 
+**Watch the video** (72 seconds, with sound):
+
+https://github.com/user-attachments/assets/89ba029a-8da6-4487-bb84-f3587700426b
+
 ![Applications, with secret counts per environment](docs/screenshots/02-applications.png)
 
 | Secrets (values always masked) | Connect a service |
